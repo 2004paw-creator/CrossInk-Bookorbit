@@ -47,6 +47,7 @@ struct ReaderStatusBarContent {
   const char* chapterTitle = nullptr;
   const char* timeLeftBook = nullptr;
   const char* timeLeftChapter = nullptr;
+  const char* finishDate = nullptr;
   const char* previewClock = nullptr;
   const char* autoTurnLabel = nullptr;
   bool bookmarked = false;

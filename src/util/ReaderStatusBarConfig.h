@@ -26,6 +26,8 @@ enum class ReaderStatusBarItem : uint8_t {
   TitleChapter,
   Date,
   ChapterProgressPercentage,
+  // When the book should be finished at the last two weeks' reading (util/ReadingForecast.h).
+  FinishDate,
   Count,
 };
 

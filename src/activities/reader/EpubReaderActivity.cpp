@@ -82,6 +82,7 @@
 #include "ReaderUtils.h"
 #include "ReadingDailyMinutes.h"
 #include "ReadingPace.h"
+#include "util/ReadingForecast.h"
 #include "ReadingSessionStats.h"
 #include "RecentBooksStore.h"
 #include "SdCardFont.h"
@@ -2904,6 +2905,21 @@ void EpubReaderActivity::onEnter() {
   }
 
   globalStats = GlobalReadingStats::load();
+  // A book with no pace of its own starts from how fast this device's reader reads, at a
+  // weight its own pages outweigh within ten page turns: Time Left shows from the first
+  // page instead of after a few (util/ReadingForecast.h).
+  if (sessionStartPaceSampleCount == 0 || sessionStartPaceMillis == 0) {
+    uint32_t devicePace = 0;
+    if (ReadingForecast::devicePaceMillis(globalStats.totalReadingSeconds, globalStats.totalPagesTurned,
+                                          devicePace)) {
+      sessionStartPaceMillis = devicePace;
+      sessionStartPaceSampleCount = ReadingForecast::DEVICE_PACE_WEIGHT;
+      LOG_INF("ERS", "No book pace yet: starting from the device pace %lu ms/page",
+              static_cast<unsigned long>(devicePace));
+    }
+  }
+  // Sessions committed since the last book was open count towards the finish date.
+  ReadingForecast::invalidate();
 
   initializeCompletionPromptTrigger();
 
@@ -3064,7 +3080,9 @@ void EpubReaderActivity::openReaderMenu() {
       (SETTINGS.topReaderStatusBar.contains(ReaderStatusBarItem::TimeLeftBook) ||
        SETTINGS.topReaderStatusBar.contains(ReaderStatusBarItem::TimeLeftChapter) ||
        SETTINGS.bottomReaderStatusBar.contains(ReaderStatusBarItem::TimeLeftBook) ||
-       SETTINGS.bottomReaderStatusBar.contains(ReaderStatusBarItem::TimeLeftChapter)),
+       SETTINGS.bottomReaderStatusBar.contains(ReaderStatusBarItem::TimeLeftChapter) ||
+       SETTINGS.topReaderStatusBar.contains(ReaderStatusBarItem::FinishDate) ||
+       SETTINGS.bottomReaderStatusBar.contains(ReaderStatusBarItem::FinishDate)),
       SETTINGS.shouldTrackReadingStats(), bookStatsEnabled, stableCurrentPage, stablePageCount,
       getAutoPageTurnIntervalSeconds(), automaticPageTurnActive, saveReaderOptionsForBook, this,
       saveGlobalSettingsForBookReader, this, beginGlobalSettingsEditForBookReader, this,
@@ -9247,6 +9265,7 @@ void EpubReaderActivity::renderStatusBar() const {
       BOOKMARKS.hasBookmarkForPage(static_cast<uint16_t>(currentSpineIndex), rawProgress, bookmarkPageCount);
   char bookTime[24] = {};
   char chapterTime[24] = {};
+  char finishDate[32] = {};
   ReaderStatusBarContent content;
   if (uses(ReaderStatusBarItem::Battery)) content.batteryPercentage = powerManager.getBatteryPercentage();
   content.bookProgress = bookProgress;
@@ -9273,6 +9292,14 @@ void EpubReaderActivity::renderStatusBar() const {
                                     formatTimeLeftLabel(chapterTime, sizeof(chapterTime), false)
                                 ? chapterTime
                                 : nullptr;
+  if (!activeFootnotePreview && !stats.isCompleted && uses(ReaderStatusBarItem::FinishDate)) {
+    uint32_t secondsLeft = 0;
+    char when[24];
+    if (estimateTimeLeftSeconds(true, secondsLeft) && ReadingForecast::formatFinish(secondsLeft, when, sizeof(when))) {
+      snprintf(finishDate, sizeof(finishDate), tr(STR_FINISH_FORMAT), when);
+      content.finishDate = finishDate;
+    }
+  }
   content.bookmarked = bookmarked;
   content.showProgress = !activeFootnotePreview;
   content.pageCountEstimated = pageCountEstimated;

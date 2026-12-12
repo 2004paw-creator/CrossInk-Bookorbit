@@ -948,6 +948,8 @@ void BaseTheme::drawReaderStatusBar(const GfxRenderer& renderer, const ReaderSta
         return content.timeLeftBook;
       case ReaderStatusBarItem::TimeLeftChapter:
         return content.timeLeftChapter;
+      case ReaderStatusBarItem::FinishDate:
+        return content.finishDate;
       case ReaderStatusBarItem::ChapterPageCount:
         if (!content.showProgress || content.chapterPageCount <= 0) return nullptr;
         snprintf(scratch, len, "%s%d/%d", content.pageCountEstimated ? "~" : "", content.chapterPage,

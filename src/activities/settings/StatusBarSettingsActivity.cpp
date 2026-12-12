@@ -47,6 +47,7 @@ constexpr ReaderStatusBarItem pickerItems[] = {
     ReaderStatusBarItem::Battery,
     ReaderStatusBarItem::TimeLeftBook,
     ReaderStatusBarItem::TimeLeftChapter,
+    ReaderStatusBarItem::FinishDate,
     ReaderStatusBarItem::ChapterPageCount,
     ReaderStatusBarItem::StablePageNumber,
     ReaderStatusBarItem::BookProgressPercentage,
@@ -68,6 +69,8 @@ std::string itemLabel(const ReaderStatusBarItem item) {
       return std::string(tr(STR_TIME_LEFT)) + " (" + tr(STR_BOOK) + ")";
     case ReaderStatusBarItem::TimeLeftChapter:
       return std::string(tr(STR_TIME_LEFT)) + " (" + tr(STR_CHAPTER) + ")";
+    case ReaderStatusBarItem::FinishDate:
+      return tr(STR_FINISH_DATE);
     case ReaderStatusBarItem::ChapterPageCount:
       return tr(STR_CHAPTER_PAGE_COUNT);
     case ReaderStatusBarItem::StablePageNumber:
