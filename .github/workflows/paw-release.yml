@@ -1,0 +1,66 @@
+# Builds the X4 Classic firmware on every push to main and publishes it as a GitHub
+# release, which the reader's Settings > System > Check for Updates installs over Wi-Fi.
+#
+# Versions: <upstream core>+bookorbit.<upstream build * 1000 + run number>, e.g.
+# 2.0.0+bookorbit.2001. The reader orders this fork's releases by that number
+# (src/network/FirmwareVersion.cpp), so every run is newer than the last, and a
+# rebase onto a newer agosez release (bookorbit.3 → 3001...) stays newer still.
+name: Paw release (X4 Classic)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: paw-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-platformio
+        with:
+          cache-scope: x4-classic
+
+      - name: Resolve version
+        id: v
+        run: |
+          BASE="$(sed -n '/^\[crossink\]$/,/^\[/s/^version = //p' platformio.ini | head -1)"
+          CORE="${BASE%%+*}"
+          UP="$(printf '%s' "$BASE" | sed -n 's/.*+bookorbit\.\([0-9]*\).*/\1/p')"
+          N=$(( ${UP:-0} * 1000 + GITHUB_RUN_NUMBER ))
+          echo "version=${CORE}+bookorbit.${N}" >> "$GITHUB_OUTPUT"
+          echo "asset=${CORE}-bookorbit.${N}" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        env:
+          CROSSINK_RELEASE_VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          sed -i "/^\[crossink\]$/,/^\[/s/^version = .*/version = ${CROSSINK_RELEASE_VERSION}/" platformio.ini
+          pio run -e x4-classic
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+          ASSET: ${{ steps.v.outputs.asset }}
+        run: |
+          FILE=".pio/build/x4-classic/firmware-x4-classic-v${ASSET}.bin"
+          test -f "$FILE"
+          NOTES="$(git log -1 --pretty='%h %s')"
+          gh release create "v${VERSION}" "$FILE" --target "$GITHUB_SHA" \
+            --title "v${VERSION}" --notes "Built from ${NOTES}"

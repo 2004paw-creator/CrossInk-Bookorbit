@@ -2056,7 +2056,10 @@ void setup() {
   mirrorWakeShortPressToNvs();
   // Needs SETTINGS for the clock's UTC offset, so it cannot run any earlier.
   BatteryDiagnosticLog::record(BatteryDiagnosticLog::Event::Wake, BoardConfig::ACTIVE.name,
-                               sleepSyncBoot ? "SleepSync" : wakeupRouteName(wakeupReason));
+                               sleepSyncBoot ? (SleepSyncRetry::valid(sleepSyncRetryState) && sleepSyncRetryState.inRetry != 0
+                                                    ? "SleepSyncRetry"
+                                                    : "SleepSync")
+                                             : wakeupRouteName(wakeupReason));
   const bool isSleepWake = wakeupReason == HalGPIO::WakeupReason::PowerButton;
   I18N.begin(SETTINGS.languageCode, SETTINGS.languageCacheGeneration);
   HyphenationPackStore::begin();
