@@ -39,6 +39,7 @@
 #include "RecentBooksStore.h"
 #include "SavedItemsHomeActivity.h"
 #include "SilentRestart.h"
+#include "activities/games/GamesMenuActivity.h"
 #include "activities/browser/bookorbit/BookOrbitCatalogLink.h"
 #include "activities/util/KeyboardEntryActivity.h"
 #include "components/UITheme.h"
@@ -71,6 +72,7 @@ enum class HomeMenuAction {
   ReadingStats,
   Bookmarks,
   FileTransfer,
+  Games,
   Settings,
   CustomizeHome,  // the BookOrbit Home's pages
 };
@@ -212,6 +214,7 @@ void appendHomeMenuItems(HomeMenuEntries& items, bool hasPlugins, bool hasReadin
     items.push({savedItemsLabel(hasBookmarks, hasClippings), BookmarkIcon, HomeMenuAction::Bookmarks});
   }
 
+  items.push({tr(STR_GAMES), UIIcon::Plugins, HomeMenuAction::Games});
   items.push({tr(STR_FILE_TRANSFER), Transfer, HomeMenuAction::FileTransfer});
   items.push({tr(STR_SETTINGS_TITLE), Settings, HomeMenuAction::Settings});
 }
@@ -247,6 +250,7 @@ HomeMenuEntries buildMinimalMenuItems(bool hasPlugins, bool hasReadingStats, boo
     items.push({tr(STR_READING_STATS), Chart, HomeMenuAction::ReadingStats});
   }
 
+  items.push({tr(STR_GAMES), UIIcon::Plugins, HomeMenuAction::Games});
   items.push({tr(STR_FILE_TRANSFER), Transfer, HomeMenuAction::FileTransfer});
   if (fullMenu) {
     items.push({tr(STR_HOME_CUSTOMIZE), UIIcon::HomeLayout, HomeMenuAction::CustomizeHome});
@@ -2307,6 +2311,9 @@ void HomeActivity::loop() {
           case HomeMenuAction::FileTransfer:
             onFileTransferOpen();
             break;
+          case HomeMenuAction::Games:
+            openGames();
+            break;
           case HomeMenuAction::Settings:
             onSettingsOpen();
             break;
@@ -2554,6 +2561,9 @@ void HomeActivity::loop() {
         break;
       case HomeMenuAction::FileTransfer:
         onFileTransferOpen();
+        break;
+      case HomeMenuAction::Games:
+        openGames();
         break;
       case HomeMenuAction::Settings:
         onSettingsOpen();
@@ -3194,6 +3204,15 @@ void HomeActivity::onLibraryOpen() { activityManager.goToLibrary(); }
 void HomeActivity::onSettingsOpen() { activityManager.goToSettings(); }
 
 void HomeActivity::onFileTransferOpen() { activityManager.goToFileTransfer(); }
+
+void HomeActivity::openGames() {
+  auto menu = makeUniqueNoThrow<GamesMenuActivity>(renderer, mappedInput);
+  if (!menu) {
+    LOG_ERR("HOME", "Cannot allocate the Games menu");
+    return;
+  }
+  activityManager.replaceActivity(std::move(menu));
+}
 
 void HomeActivity::onPluginsOpen() { activityManager.goToPlugins(); }
 

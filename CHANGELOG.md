@@ -13,6 +13,7 @@ Based on CrossInk v2.0.0, on top of v2.0.0+bookorbit.2.
 
 - **Retry Sleep Sync** (Settings > System, X4 Classic and other ESP32-S3 readers): a Sync on Sleep that could not reach the server, on a book read further since its last sync, is retried from deep sleep on a timer, behind the sleep screen, until one gets through. **Retry Every**, **Retry From**/**Until** (local hours) and **Retry Attempts** set when and how often; a real wake, a low battery or a successful sync ends the retries. Off by default.
 - A **Finish Date** status bar item: when the book should be finished at the last two weeks' reading on this device, at least five minutes a day ("done Thu", "done tomorrow", "done 19 Dec").
+- **Games** on the Home menu: **Wordle** (unlimited English games; 1,556 common answers, the 8,636-word ENABLE list for guesses; letters typed on an on-screen keyboard), **Texas Hold'em** (no-limit, you against three computer players with different styles, blinds doubling every ten hands) and **Blackjack** (six decks, dealer stands on soft 17, blackjack pays 3 to 2, double and one split). Each game starts fresh with 1,000 chips; nothing is saved. The games use no Wi-Fi.
 - The X4 Classic build writes `/battery_log.csv` (one row per sleep and wake; retries are marked `SleepSyncRetry`) to measure what the retries cost.
 
 ### Changed
