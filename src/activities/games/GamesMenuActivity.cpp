@@ -6,15 +6,19 @@
 #include <memory>
 
 #include "BlackjackActivity.h"
+#include "ChessActivity.h"
+#include "ChessPuzzleActivity.h"
 #include "GameDraw.h"
 #include "HoldemActivity.h"
 #include "WordleActivity.h"
 #include "fontIds.h"
 
 namespace {
-constexpr int GAME_COUNT = 3;
-constexpr StrId NAMES[GAME_COUNT] = {StrId::STR_GAME_WORDLE, StrId::STR_GAME_HOLDEM, StrId::STR_GAME_BLACKJACK};
-constexpr StrId DESCRIPTIONS[GAME_COUNT] = {StrId::STR_GAME_WORDLE_DESC, StrId::STR_GAME_HOLDEM_DESC,
+constexpr int GAME_COUNT = 5;
+constexpr StrId NAMES[GAME_COUNT] = {StrId::STR_GAME_WORDLE, StrId::STR_GAME_CHESS, StrId::STR_GAME_PUZZLES,
+                                     StrId::STR_GAME_HOLDEM, StrId::STR_GAME_BLACKJACK};
+constexpr StrId DESCRIPTIONS[GAME_COUNT] = {StrId::STR_GAME_WORDLE_DESC, StrId::STR_GAME_CHESS_DESC,
+                                            StrId::STR_GAME_PUZZLES_DESC, StrId::STR_GAME_HOLDEM_DESC,
                                             StrId::STR_GAME_BLACKJACK_DESC};
 constexpr int ROW_HEIGHT = 84;
 }  // namespace
@@ -31,9 +35,15 @@ void GamesMenuActivity::open(const int index) {
       game = makeUniqueNoThrow<WordleActivity>(renderer, mappedInput);
       break;
     case 1:
-      game = makeUniqueNoThrow<HoldemActivity>(renderer, mappedInput);
+      game = makeUniqueNoThrow<ChessActivity>(renderer, mappedInput);
       break;
     case 2:
+      game = makeUniqueNoThrow<ChessPuzzleActivity>(renderer, mappedInput);
+      break;
+    case 3:
+      game = makeUniqueNoThrow<HoldemActivity>(renderer, mappedInput);
+      break;
+    case 4:
       game = makeUniqueNoThrow<BlackjackActivity>(renderer, mappedInput);
       break;
     default:
