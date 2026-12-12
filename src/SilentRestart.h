@@ -115,6 +115,10 @@ bool silentRestartToManageFonts();
 bool sleepSyncWakeRequested();
 // Abandons the sleep sync for that press and boots the way a power-button wake would.
 void wakeFromSleepSync();
+// Records whether the sleep sync reached the server, and whether the book had moved since
+// its last sync. One that did not reach it is retried from deep sleep on S3 boards when
+// Retry Sleep Sync is on (see util/SleepSyncRetry.h). Call before completeSleepAfterSleepSync().
+void noteSleepSyncOutcome(bool synced, bool advanced);
 // Ends the sleep sync by entering the deep sleep it postponed (or waking, if Power
 // was pressed meanwhile). The sleep screen is still on the panel and is left as is.
 void completeSleepAfterSleepSync();

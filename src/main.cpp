@@ -36,6 +36,7 @@
 #include <uzlib.h>
 
 #include "AppCapabilities.h"
+#include "util/SleepSyncRetry.h"
 #if FREEINK_DEVICE_PICCO
 #include "util/SlideSwitchToggle.h"
 #include "util/UsbSleepWakeToken.h"
@@ -377,6 +378,10 @@ RTC_NOINIT_ATTR uint32_t silentReaderPageBuildMagic;
 RTC_NOINIT_ATTR uint32_t silentReaderPageBuildBookHash;
 RTC_NOINIT_ATTR uint32_t silentReaderPageBuildPackedTarget;
 RTC_NOINIT_ATTR uint32_t silentReaderPageBuildFlags;
+// A Sync on Sleep that could not reach the server, waiting for its next timer wake (see
+// util/SleepSyncRetry.h). Validated by its own magic and check word, as RTC_NOINIT memory
+// holds garbage after power loss.
+RTC_NOINIT_ATTR SleepSyncRetry::State sleepSyncRetryState;
 #if FREEINK_DEVICE_PICCO
 RTC_NOINIT_ATTR UsbSleepWakeToken piccoUsbWakeToken;
 static SlideSwitchToggle piccoSlideSwitch;
@@ -418,6 +423,9 @@ static bool sleepSyncBoot = false;
 static PowerButtonWakeWatcher sleepSyncWakeWatcher;
 // Set from BOOKORBIT_SLEEP_SYNC_PAYLOAD_QUICK_RESUME.
 static bool sleepSyncAfterQuickResumeSleep = false;
+// The payload this sleep sync boot started from, replayed by its retries.
+static uint32_t sleepSyncPayload = 0;
+static void armSleepSyncRetryTimer();
 // Defined after enterDeepSleep(), which upstream's sleep-overlay test expects right after
 // the Picco charge overlay (test/scripts/test_sleep_charge_overlay.py).
 static void powerDownForDeepSleep(bool monochromeSleepFrame);
@@ -1530,6 +1538,7 @@ static void powerDownForDeepSleep([[maybe_unused]] const bool monochromeSleepFra
     return;
   }
 #endif
+  armSleepSyncRetryTimer();
   powerManager.startDeepSleep(gpio, SETTINGS.keepClockInSleep != 0);
 }
 
@@ -1595,6 +1604,7 @@ static void restartIntoSleepSync(const bool powerHeldAtSleep, const bool isQuick
 }
 
 static bool startBookOrbitSleepSync(const uint32_t payload) {
+  sleepSyncPayload = payload;
   sleepSyncAfterQuickResumeSleep = (payload & BOOKORBIT_SLEEP_SYNC_PAYLOAD_QUICK_RESUME) != 0;
   // The sync leaves the books on the card alone, so a Library index that was current when
   // the device went to sleep is still current when it finishes going to sleep.
@@ -1613,6 +1623,50 @@ static bool startBookOrbitSleepSync(const uint32_t payload) {
 }
 
 bool sleepSyncWakeRequested() { return sleepSyncWakeWatcher.wakeRequested(); }
+
+void noteSleepSyncOutcome(const bool synced, const bool advanced) {
+  const uint16_t battery = powerManager.getBatteryPercentage();
+  SleepSyncRetry::Outcome outcome;
+  outcome.synced = synced;
+  outcome.advanced = advanced;
+  outcome.enabled = SETTINGS.sleepSyncRetry != 0;
+  outcome.batteryOk = battery >= SleepSyncRetry::MIN_BATTERY_PERCENT || gpio.isUsbConnected();
+  SleepSyncRetry::Config config;
+  config.intervalMinutes = SETTINGS.sleepSyncRetryIntervalMinutes;
+  config.fromHour = SETTINGS.sleepSyncRetryFromHour;
+  config.untilHour = SETTINGS.sleepSyncRetryUntilHour;
+  config.maxAttempts = SETTINGS.sleepSyncRetryMaxAttempts;
+  config.utcOffsetQ = SETTINGS.clockUtcOffsetQ;
+  SleepSyncRetry::recordOutcome(sleepSyncRetryState, outcome, sleepSyncPayload, config,
+                                BOOKORBIT_SLEEP_SYNC_PAYLOAD_POWER_HELD);
+  if (SleepSyncRetry::pending(sleepSyncRetryState)) {
+    LOG_INF("SLP", "Sleep sync did not reach the server: %u retries left",
+            static_cast<unsigned>(sleepSyncRetryState.attemptsLeft));
+  } else {
+    LOG_INF("SLP", "Sleep sync: no retry (synced=%d advanced=%d enabled=%d battery=%u%%)", synced ? 1 : 0,
+            advanced ? 1 : 0, outcome.enabled ? 1 : 0, static_cast<unsigned>(battery));
+  }
+}
+
+// Wakes the device from deep sleep for the next attempt of a pending sleep sync retry.
+// Only S3 boards keep the RTC timer running through deep sleep (the battery latch stays
+// held there; see HalPowerManager::startDeepSleep), so C3 boards never arm it.
+static void armSleepSyncRetryTimer() {
+#if FREEINK_MCU_S3 && !defined(SIMULATOR)
+  if (!SleepSyncRetry::pending(sleepSyncRetryState)) return;
+  uint32_t epoch = 0;
+  const bool haveClock = WallClock::now(epoch);
+  const uint32_t minuteOfDay =
+      haveClock ? SleepSyncRetry::localMinuteOfDay(epoch, SleepSyncRetry::utcOffsetQ(sleepSyncRetryState)) : 0;
+  const uint32_t minutes = SleepSyncRetry::minutesUntilNextAttempt(sleepSyncRetryState, haveClock, minuteOfDay);
+  if (esp_sleep_enable_timer_wakeup(static_cast<uint64_t>(minutes) * 60ULL * 1000ULL * 1000ULL) != ESP_OK) {
+    LOG_ERR("SLP", "Could not arm the sleep sync retry timer");
+    return;
+  }
+  LOG_INF("SLP", "Sleep sync retry in %u min (%u left, clock %s)", static_cast<unsigned>(minutes),
+          static_cast<unsigned>(sleepSyncRetryState.attemptsLeft), haveClock ? "known" : "unknown");
+#endif
+}
 
 void wakeFromSleepSync() {
   sleepSyncWakeWatcher.stop();
@@ -1730,6 +1784,20 @@ void setup() {
     ProgressBookIterator::resetLegacyLookups();
   }
   const esp_sleep_wakeup_cause_t rawWakeupCause = esp_sleep_get_wakeup_cause();
+#if FREEINK_MCU_S3 && !defined(SIMULATOR)
+  // A timer wake is a pending sleep sync retry: hand it to the same silent boot a sleep
+  // takes into its sync, which leaves the sleep screen alone and ends in deep sleep.
+  // Nothing has been mounted or drawn yet, so there is nothing to flush first.
+  if (rawResetReason == ESP_RST_DEEPSLEEP && rawWakeupCause == ESP_SLEEP_WAKEUP_TIMER) {
+    uint32_t retryPayload = 0;
+    if (SleepSyncRetry::takeAttempt(sleepSyncRetryState, retryPayload)) {
+      silentRebootTarget = static_cast<uint32_t>(NetworkBootTarget::BOOKORBIT_SLEEP_SYNC);
+      silentRebootPayload = retryPayload;
+      silentRebootMagic = SILENT_REBOOT_MAGIC;
+      ESP.restart();
+    }
+  }
+#endif
 #if FREEINK_DEVICE_PICCO
   const bool usbSleepWake = piccoUsbWakeToken.consume(rawResetReason == ESP_RST_SW);
 #else
@@ -1828,6 +1896,7 @@ void setup() {
       !(FREEINK_DEVICE_PICCO && gpio.isUsbConnected()) &&
       !gpio.verifyPowerButtonWakeup(shortPressWakes, CrossPointSettings::POWER_BUTTON_LONG_PRESS_MS)) {
     LOG_DBG("MAIN", "Power-button wake not held through verification, sleeping");
+    armSleepSyncRetryTimer();
     powerManager.startDeepSleep(gpio, keepLatchInSleep);
   }
 #endif
@@ -1921,6 +1990,7 @@ void setup() {
         }
       }
 #endif
+      armSleepSyncRetryTimer();
       powerManager.startDeepSleep(gpio);
       return;
     case HalGPIO::WakeupReason::AfterFlash:
@@ -1932,6 +2002,10 @@ void setup() {
       LOG_INF("BOOT", "Other wake route: continuing boot");
       break;
   }
+
+  // The device is waking for real (or restarting while awake): the next sleep syncs
+  // anyway, so a retry series from the last sleep has nothing left to do.
+  if (!sleepSyncBoot) SleepSyncRetry::clear(sleepSyncRetryState);
 
   // SD Card Initialization
   // We need 6 open files concurrently when parsing a new chapter
@@ -2264,6 +2338,8 @@ void setup() {
     if (!launched && sleepSyncBoot) {
       // Nothing could be synced after all: complete the sleep it was postponing.
       LOG_ERR("MAIN", "BookOrbit sleep sync could not start; sleeping");
+      // Nothing a later attempt would do better (no book, no account, an unreadable EPUB).
+      SleepSyncRetry::clear(sleepSyncRetryState);
       completeSleepAfterSleepSync();
     } else if (!launched) {
       LOG_ERR("MAIN", "Minimal network boot target failed; returning home");

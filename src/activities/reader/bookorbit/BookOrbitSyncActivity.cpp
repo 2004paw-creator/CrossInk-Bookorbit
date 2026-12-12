@@ -329,6 +329,18 @@ void BookOrbitSyncActivity::runSleepSync() {
     BookOrbitHomeStore::decodePendingCovers(&sleepSyncWakeRequested, *homeCovers);
   }
   LOG_INF("BookOrbit", "Sleep sync over (state=%d)", static_cast<int>(state));
+  // Reached the server: Wi-Fi came up and the sync did not fail. A conflict left for a
+  // manual sync counts as reached, as retrying it would decide nothing new.
+  const bool reachedServer = wifiConnectedForSleepSync && state != SYNC_FAILED;
+  // Whether the book moved since its last sync: only then is there progress a retry
+  // would carry. Read after the attempt, as a sync that got through moves the marker.
+  bool advanced = true;
+  if (!reachedServer) {
+    const BookOrbitSmartSync::Marker lastSync = BookOrbitSyncMarkerFile::read(BookContentId::bookStateDir(epubPath));
+    advanced = !lastSync.hasPosition() || lastSync.spineIndex != currentSpineIndex ||
+               lastSync.pageNumber != currentPage;
+  }
+  noteSleepSyncOutcome(reachedServer, advanced);
 #ifdef SIMULATOR
   endSimulatorScenarioIfRequested(static_cast<int>(state));
 #endif

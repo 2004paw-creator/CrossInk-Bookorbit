@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BoardConfig.h>  // FREEINK_MCU_S3
 #include <CrossInkHalFrontlight.h>
 #include <HalClock.h>
 #include <HalGPIO.h>
@@ -641,7 +642,7 @@ inline constexpr size_t BASE_SETTINGS_EEGO_ENTRIES = 1;
 #else
 inline constexpr size_t BASE_SETTINGS_EEGO_ENTRIES = 0;
 #endif
-inline constexpr size_t BASE_SETTINGS_CAPACITY = 108 + BASE_SETTINGS_SCALABLE_FONT_ENTRIES +
+inline constexpr size_t BASE_SETTINGS_CAPACITY = 108 + (FREEINK_MCU_S3 ? 5 : 0) + BASE_SETTINGS_SCALABLE_FONT_ENTRIES +
                                                  (CROSSINK_APP_CAP_TOUCH ? 10 : 0) + BASE_SETTINGS_KOREADER_ENTRIES +
                                                  BASE_SETTINGS_EEGO_ENTRIES;
 
@@ -1195,7 +1196,7 @@ inline std::vector<SettingInfo> buildSystemAdvancedSettingsList(const std::vecto
 
 inline std::vector<SettingInfo> buildSystemDeviceSettingsList(const std::vector<SettingInfo>& allSettings) {
   std::vector<SettingInfo> settings;
-  settings.reserve(11);
+  settings.reserve(16);
   addSettingByName(settings, allSettings, StrId::STR_DEVICE_NAME);
   addSettingByName(settings, allSettings, StrId::STR_TIME_TO_SLEEP);
   addSettingByName(settings, allSettings, StrId::STR_CUSTOM_BOOTSCREEN);
@@ -1219,6 +1220,15 @@ inline std::vector<SettingInfo> buildSystemDeviceSettingsList(const std::vector<
     // which only survives sleep while the power latch is kept engaged.
     addSettingByName(settings, allSettings, StrId::STR_KEEP_CLOCK_IN_SLEEP);
   }
+#if FREEINK_MCU_S3
+  // Retrying a failed BookOrbit Sync on Sleep (see util/SleepSyncRetry.h). The window
+  // reads the clock set above, so the rows sit with it.
+  addSettingByName(settings, allSettings, StrId::STR_SLEEP_SYNC_RETRY);
+  addSettingByName(settings, allSettings, StrId::STR_SLEEP_SYNC_RETRY_INTERVAL);
+  addSettingByName(settings, allSettings, StrId::STR_SLEEP_SYNC_RETRY_FROM);
+  addSettingByName(settings, allSettings, StrId::STR_SLEEP_SYNC_RETRY_UNTIL);
+  addSettingByName(settings, allSettings, StrId::STR_SLEEP_SYNC_RETRY_ATTEMPTS);
+#endif
   return settings;
 }
 

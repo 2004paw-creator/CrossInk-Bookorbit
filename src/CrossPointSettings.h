@@ -527,6 +527,17 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // for a clock that survives sleep, and boards with a real RTC (X3) do not need it.
   // See HalPowerManager::startDeepSleep.
   uint8_t keepClockInSleep = 0;
+  // Retry a BookOrbit Sync on Sleep that could not reach the server, by waking from deep
+  // sleep on a timer (S3 boards only; see util/SleepSyncRetry.h). Off by default: each
+  // attempt costs a few seconds of Wi-Fi.
+  uint8_t sleepSyncRetry = 0;
+  // Minutes between attempts, in 15-minute steps.
+  uint8_t sleepSyncRetryIntervalMinutes = 60;
+  // Local hours the attempts may run between (an overnight window wraps); equal = any time.
+  uint8_t sleepSyncRetryFromHour = 15;
+  uint8_t sleepSyncRetryUntilHour = 20;
+  // Attempts after one failed sleep sync before giving up until the next sleep.
+  uint8_t sleepSyncRetryMaxAttempts = 6;
   // Let Check for Updates offer this fork's release candidates (GitHub pre-releases) as well
   // as its final releases. Off by default: candidates are test builds.
   uint8_t otaIncludePrereleases = 0;

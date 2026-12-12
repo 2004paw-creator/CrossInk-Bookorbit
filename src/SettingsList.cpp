@@ -545,6 +545,19 @@ void forEachBaseSetting(SettingVisitor visitor, void* context) {
       "dateSeparator", StrId::STR_CAT_SYSTEM));
   add(SettingInfo::Toggle(StrId::STR_KEEP_CLOCK_IN_SLEEP, &CrossPointSettings::keepClockInSleep, "keepClockInSleep",
                           StrId::STR_CAT_SYSTEM));
+#if FREEINK_MCU_S3
+  // Only S3 boards can wake on a timer from deep sleep (see util/SleepSyncRetry.h).
+  add(SettingInfo::Toggle(StrId::STR_SLEEP_SYNC_RETRY, &CrossPointSettings::sleepSyncRetry, "sleepSyncRetry",
+                          StrId::STR_CAT_SYSTEM));
+  add(SettingInfo::Value(StrId::STR_SLEEP_SYNC_RETRY_INTERVAL, &CrossPointSettings::sleepSyncRetryIntervalMinutes,
+                         {15, 240, 15}, "sleepSyncRetryIntervalMinutes", StrId::STR_CAT_SYSTEM));
+  add(SettingInfo::Value(StrId::STR_SLEEP_SYNC_RETRY_FROM, &CrossPointSettings::sleepSyncRetryFromHour, {0, 23, 1},
+                         "sleepSyncRetryFromHour", StrId::STR_CAT_SYSTEM));
+  add(SettingInfo::Value(StrId::STR_SLEEP_SYNC_RETRY_UNTIL, &CrossPointSettings::sleepSyncRetryUntilHour, {0, 23, 1},
+                         "sleepSyncRetryUntilHour", StrId::STR_CAT_SYSTEM));
+  add(SettingInfo::Value(StrId::STR_SLEEP_SYNC_RETRY_ATTEMPTS, &CrossPointSettings::sleepSyncRetryMaxAttempts,
+                         {1, 24, 1}, "sleepSyncRetryMaxAttempts", StrId::STR_CAT_SYSTEM));
+#endif
   // Persistence flag for NTP debounce. Resetting from the web UI forces a re-sync
   // on next WiFi connect, which is useful when crossing time zones.
   add(SettingInfo::Toggle(StrId::STR_CLOCK_SYNCED, &CrossPointSettings::clockHasBeenSynced, "clockHasBeenSynced",
