@@ -20,6 +20,8 @@ void forEachBaseSetting(SettingVisitor visitor, void* context) {
   add(SettingInfo::Enum(StrId::STR_SLEEP_COVER_FILTER, &CrossPointSettings::sleepScreenCoverFilter,
                         {StrId::STR_NONE_OPT, StrId::STR_FILTER_CONTRAST, StrId::STR_INVERTED},
                         "sleepScreenCoverFilter", StrId::STR_CAT_DISPLAY));
+  add(SettingInfo::Toggle(StrId::STR_SLEEP_STATUS_LINE, &CrossPointSettings::sleepStatusLine, "sleepStatusLine",
+                          StrId::STR_CAT_DISPLAY));
   add(SettingInfo::Toggle(StrId::STR_QUICK_RESUME_TIMEOUT, &CrossPointSettings::quickResumeSleepScreen,
                           "quickResumeSleepScreen", StrId::STR_CAT_DISPLAY));
   add(SettingInfo::Enum(StrId::STR_HIDE_CLOCK, &CrossPointSettings::hideClock,

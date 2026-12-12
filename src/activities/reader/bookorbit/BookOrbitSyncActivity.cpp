@@ -1,3 +1,4 @@
+#include "util/DeviceStatus.h"
 #include "BookOrbitSyncActivity.h"
 
 #include <GfxRenderer.h>
@@ -98,7 +99,8 @@ bool BookOrbitSyncActivity::smartSyncEnabled() const {
 void BookOrbitSyncActivity::markAutoReturn() { autoReturnAt = millis() + AUTO_RETURN_DELAY_MS; }
 
 void BookOrbitSyncActivity::completeAlreadySynced() {
-  syncSession.reset();  // no request follows; free the TLS session before the reader reloads
+  syncSession.reset();
+  if (!sleepSync) DeviceStatus::noteSync(true);  // no request follows; free the TLS session before the reader reloads
   {
     RenderLock lock(*this);
     state = SYNC_COMPLETE;
@@ -341,6 +343,8 @@ void BookOrbitSyncActivity::runSleepSync() {
                lastSync.pageNumber != currentPage;
   }
   noteSleepSyncOutcome(reachedServer, advanced);
+  // The sleep screen's status line: a failure only counts when there was progress to send.
+  if (reachedServer || advanced) DeviceStatus::noteSync(reachedServer);
 #ifdef SIMULATOR
   endSimulatorScenarioIfRequested(static_cast<int>(state));
 #endif
@@ -698,6 +702,7 @@ void BookOrbitSyncActivity::performUpload() {
 
   BookOrbitSyncMarkerFile::write(BookContentId::bookStateDir(epubPath), progress.timestamp,
                                  {currentSpineIndex, currentPage, totalPagesInSpine});
+  if (!sleepSync) DeviceStatus::noteSync(true);
   {
     RenderLock lock(*this);
     state = UPLOAD_COMPLETE;

@@ -3,6 +3,7 @@
 #if FREEINK_DEVICE_PICCO && CROSSINK_BATTERY_DIAG_LOG
 #include "util/BatteryDiagnosticLog.h"
 #endif
+#include "util/DeviceStatus.h"
 
 #include <Bitmap.h>
 #include <FreeInkUIGfxRenderer.h>
@@ -950,6 +951,12 @@ void BaseTheme::drawReaderStatusBar(const GfxRenderer& renderer, const ReaderSta
         return content.timeLeftChapter;
       case ReaderStatusBarItem::FinishDate:
         return content.finishDate;
+      case ReaderStatusBarItem::BatteryDays: {
+        const int days = DeviceStatus::batteryDaysLeft(powerManager.getBatteryPercentage());
+        if (days < 1) return nullptr;
+        snprintf(scratch, len, tr(STR_BATTERY_DAYS_SHORT_FORMAT), days);
+        return scratch;
+      }
       case ReaderStatusBarItem::ChapterPageCount:
         if (!content.showProgress || content.chapterPageCount <= 0) return nullptr;
         snprintf(scratch, len, "%s%d/%d", content.pageCountEstimated ? "~" : "", content.chapterPage,

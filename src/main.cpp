@@ -37,6 +37,7 @@
 
 #include "AppCapabilities.h"
 #include "util/SleepSyncRetry.h"
+#include "util/DeviceStatus.h"
 #if FREEINK_DEVICE_PICCO
 #include "util/SlideSwitchToggle.h"
 #include "util/UsbSleepWakeToken.h"
@@ -1484,6 +1485,8 @@ static void powerDownForDeepSleep([[maybe_unused]] const bool monochromeSleepFra
   // Last chance to sample: startDeepSleep() cuts the SD rail on X3, so nothing
   // can be written again until the next wake.
   BatteryDiagnosticLog::record(BatteryDiagnosticLog::Event::Sleep, BoardConfig::ACTIVE.name);
+  // One reading per sleep feeds the sleep screen's "days left" (util/DeviceStatus.h).
+  DeviceStatus::noteBattery(powerManager.getBatteryPercentage(), gpio.isUsbConnected());
   std::optional<RenderLock> storageSleepLock;
   if (!RenderLock::heldByCurrentTask()) storageSleepLock.emplace();
   libraryScanSleepToken.save(!library::libraryIndexNeedsRefresh());

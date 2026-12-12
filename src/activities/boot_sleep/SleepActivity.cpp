@@ -8,6 +8,7 @@
 #include <HalClock.h>
 #include <HalDisplay.h>
 #include <HalGPIO.h>
+#include <HalPowerManager.h>
 #include <HalStorage.h>
 #include <I18n.h>
 #include <Memory.h>
@@ -44,6 +45,7 @@
 #include "fontIds.h"
 #include "images/Logo120.h"
 #include "images/MoonIcon.h"
+#include "util/DeviceStatus.h"
 
 namespace {
 
@@ -100,6 +102,101 @@ void hideOverlayBatteryStrip(const GfxRenderer& renderer) {
                    renderer.getLineHeight(SMALL_FONT_ID));
 
   renderer.fillRect(metrics.statusBarHorizontalMargin + orientedMarginLeft + 1, textY, clearWidth, clearHeight, false);
+}
+
+// The status line at the bottom of the sleep screen: when the reader last
+// synced, the battery and the days it has left. Below 15% a black "Charge me"
+// box sits next to it. Called once per plane: on a relative grayscale plane the
+// area is cleared to "no gray" so the line stays crisp black on white from the
+// B/W base; absolute planes and the B/W frame get the drawing itself.
+constexpr int LOW_BATTERY_PERCENT = 15;
+
+void drawSleepStatus(GfxRenderer& renderer) {
+  if (!SETTINGS.sleepStatusLine) return;
+  const bool charging = gpio.isUsbConnected();
+  const uint16_t battery = powerManager.getBatteryPercentage();
+  const bool low = !charging && battery <= LOW_BATTERY_PERCENT;
+
+  char sync[48] = {};
+  DeviceStatus::formatSyncStatus(sync, sizeof(sync));
+  const int days = charging ? -1 : DeviceStatus::batteryDaysLeft(battery);
+  const int maxWidth = renderer.getScreenWidth() - 24 - 28;
+  // Builds the line; `compact` uses "11 days" instead of "11 days left" for a
+  // long sync text.
+  char line[112];
+  const auto build = [&](const bool compact) {
+    char daysText[32] = {};
+    if (days == 0) {
+      snprintf(daysText, sizeof(daysText), "%s", compact ? tr(STR_BATTERY_UNDER_A_DAY_SHORT) : tr(STR_BATTERY_UNDER_A_DAY));
+    } else if (days == 1) {
+      snprintf(daysText, sizeof(daysText), "%s", compact ? tr(STR_BATTERY_ONE_DAY_SHORT) : tr(STR_BATTERY_ONE_DAY));
+    } else if (days > 1) {
+      snprintf(daysText, sizeof(daysText), compact ? tr(STR_BATTERY_DAYS_SHORT_FORMAT) : tr(STR_BATTERY_DAYS_LEFT_FORMAT),
+               days);
+    }
+    char batteryText[48] = {};
+    // When low, the "Charge me" box already shows the percentage.
+    if (low) {
+      snprintf(batteryText, sizeof(batteryText), "%s", daysText);
+    } else if (daysText[0]) {
+      snprintf(batteryText, sizeof(batteryText), "%u%% \xC2\xB7 %s", battery, daysText);
+    } else {
+      snprintf(batteryText, sizeof(batteryText), "%u%%", battery);
+    }
+    if (sync[0] && batteryText[0]) {
+      snprintf(line, sizeof(line), "%s  \xC2\xB7  %s", sync, batteryText);
+    } else {
+      snprintf(line, sizeof(line), "%s", sync[0] ? sync : batteryText);
+    }
+  };
+  build(false);
+  if (renderer.getTextWidth(UI_10_FONT_ID, line) > maxWidth) build(true);
+  const bool hasLine = line[0] != '\0';
+  if (!hasLine && !low) return;
+
+  int marginTop, marginRight, marginBottom, marginLeft;
+  renderer.getOrientedViewableTRBL(&marginTop, &marginRight, &marginBottom, &marginLeft);
+  const int width = renderer.getScreenWidth();
+  const int lineH = renderer.getLineHeight(UI_10_FONT_ID);
+  const int boxW = std::min(width - 24, renderer.getTextWidth(UI_10_FONT_ID, line) + 28);
+  const int boxH = lineH + 14;
+  const int boxX = (width - boxW) / 2;
+  // The generated sleep screens keep their stats along the bottom and leave
+  // the top free; covers and the logo screens take the line at the bottom.
+  const auto mode = SETTINGS.sleepScreen;
+  const bool top = mode == CrossPointSettings::DASHBOARD_SLEEP || mode == CrossPointSettings::READING_STATS_SLEEP ||
+                   mode == CrossPointSettings::MINIMAL_SLEEP || mode == CrossPointSettings::MINIMAL_STATS_SLEEP;
+  const int boxY = top ? marginTop + 10 : renderer.getScreenHeight() - marginBottom - 14 - boxH;
+
+  char charge[40] = {};
+  int chargeW = 0, chargeH = 0, chargeX = 0, chargeY = 0;
+  if (low) {
+    snprintf(charge, sizeof(charge), tr(STR_CHARGE_ME_FORMAT), battery);
+    chargeW = renderer.getTextWidth(UI_12_FONT_ID, charge, EpdFontFamily::BOLD) + 44;
+    chargeH = renderer.getLineHeight(UI_12_FONT_ID) + 22;
+    chargeX = (width - chargeW) / 2;
+    chargeY = top ? boxY + boxH + 12 : boxY - 12 - chargeH;
+  }
+
+  if (renderer.getRenderMode() != GfxRenderer::BW && !renderer.grayPlanesAreAbsolute()) {
+    // Relative gray plane: no gray in the status boxes.
+    if (hasLine) renderer.fillRect(boxX - 3, boxY - 3, boxW + 6, boxH + 6, true);
+    if (low) renderer.fillRect(chargeX - 3, chargeY - 3, chargeW + 6, chargeH + 6, true);
+    return;
+  }
+  if (hasLine) {
+    renderer.fillRect(boxX - 3, boxY - 3, boxW + 6, boxH + 6, false);
+    renderer.fillRoundedRect(boxX, boxY, boxW, boxH, 8, Color::White);
+    renderer.drawRoundedRect(boxX, boxY, boxW, boxH, 2, 8, true);
+    const std::string shown = renderer.truncatedText(UI_10_FONT_ID, line, boxW - 20);
+    renderer.drawText(UI_10_FONT_ID, boxX + (boxW - renderer.getTextWidth(UI_10_FONT_ID, shown.c_str())) / 2,
+                      boxY + (boxH - lineH) / 2, shown.c_str(), true);
+  }
+  if (low) {
+    renderer.fillRect(chargeX - 3, chargeY - 3, chargeW + 6, chargeH + 6, false);
+    renderer.fillRoundedRect(chargeX, chargeY, chargeW, chargeH, 10, Color::Black);
+    renderer.drawText(UI_12_FONT_ID, chargeX + 22, chargeY + 11, charge, false, EpdFontFamily::BOLD);
+  }
 }
 
 // Context passed through PNGdec's decode() user-pointer to the per-scanline draw callback.
@@ -896,6 +993,7 @@ void SleepActivity::renderDefaultSleepScreen() const {
   renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 118, visibleBuildInfo.c_str(), lightSleepScreen);
 #endif
 
+  drawSleepStatus(renderer);
   renderer.displayBuffer(HalDisplay::HALF_REFRESH, TURN_OFF_SCREEN_AFTER_SLEEP_REFRESH);
   monochromeFrame = true;
 }
@@ -980,6 +1078,7 @@ bool SleepActivity::renderBitmapSleepScreen(Bitmap& bitmap) const {
   // still need the B/W base, so only Direct can skip this extra image decode.
   if (!hasGreyscale || !direct) {
     if (!drawSleepBitmap(bitmap, placement)) return false;
+    drawSleepStatus(renderer);
   }
 
   if (!hasGreyscale) {
@@ -1003,6 +1102,7 @@ bool SleepActivity::renderBitmapSleepScreen(Bitmap& bitmap) const {
       renderer.setRenderMode(GfxRenderer::BW);
       return false;
     }
+    drawSleepStatus(renderer);
     if (mode == GfxRenderer::GRAYSCALE_LSB)
       renderer.copyGrayscaleLsbBuffers();
     else
@@ -1088,6 +1188,7 @@ void SleepActivity::renderReadingStatsSleepScreen() const {
   if (!sleepCoverFilterInvertsGeneratedScreen()) {
     renderer.invertScreen();
   }
+  drawSleepStatus(renderer);
   renderer.displayBuffer(HalDisplay::HALF_REFRESH, TURN_OFF_SCREEN_AFTER_SLEEP_REFRESH);
   monochromeFrame = true;
 }
@@ -1110,6 +1211,7 @@ void SleepActivity::renderMinimalSleepScreen() const {
   theme.drawSleepScreen(renderer, book,
                         BookStatsTracking::isEnabled(bookStatsCachePathFor(path)) ? &bookStats : nullptr,
                         progressPercent, sleepCoverFilterInvertsGeneratedScreen());
+  drawSleepStatus(renderer);
   renderer.displayBuffer(HalDisplay::HALF_REFRESH, TURN_OFF_SCREEN_AFTER_SLEEP_REFRESH);
   monochromeFrame = true;
 }
@@ -1132,6 +1234,7 @@ void SleepActivity::renderMinimalStatsSleepScreen() const {
   MinimalTheme theme;
   theme.drawStatsSleepScreen(renderer, book, &bookStats, &globalStats, progressPercent,
                              sleepCoverFilterInvertsGeneratedScreen());
+  drawSleepStatus(renderer);
   renderer.displayBuffer(HalDisplay::HALF_REFRESH, TURN_OFF_SCREEN_AFTER_SLEEP_REFRESH);
   monochromeFrame = true;
 }
@@ -1159,6 +1262,7 @@ void SleepActivity::renderDashboardSleepScreen() const {
   DashboardTheme theme;
   theme.drawSleepScreen(renderer, book, &bookStats, &globalStats, progressPercent, chapterTitle.c_str(),
                         sleepCoverFilterInvertsGeneratedScreen());
+  drawSleepStatus(renderer);
   renderer.displayBuffer(HalDisplay::HALF_REFRESH, TURN_OFF_SCREEN_AFTER_SLEEP_REFRESH);
   monochromeFrame = true;
 }
@@ -1534,6 +1638,7 @@ void SleepActivity::renderOverlaySleepScreen(Bitmap* cover) const {
   // over the sleep image.
   const bool shouldRunGrayscalePass = shouldUseReaderPageBackground && backgroundSupportsGrayscale && !overlayDrawn &&
                                       (backgroundWasRebuilt || (overlayBackgroundAvailable && !path.empty()));
+  drawSleepStatus(renderer);
   renderer.displayBuffer(HalDisplay::HALF_REFRESH, !shouldRunGrayscalePass && TURN_OFF_SCREEN_AFTER_SLEEP_REFRESH);
 
   if (!shouldRunGrayscalePass) {
@@ -1552,6 +1657,7 @@ void SleepActivity::renderOverlaySleepScreen(Bitmap* cover) const {
     renderer.restoreBwBuffer();
     return;
   }
+  drawSleepStatus(renderer);
   renderer.copyGrayscaleLsbBuffers();
 
   renderer.setRenderMode(GfxRenderer::GRAYSCALE_MSB);
@@ -1561,6 +1667,7 @@ void SleepActivity::renderOverlaySleepScreen(Bitmap* cover) const {
     renderer.restoreBwBuffer();
     return;
   }
+  drawSleepStatus(renderer);
   renderer.copyGrayscaleMsbBuffers();
 
   renderer.displayGrayBuffer(TURN_OFF_SCREEN_AFTER_SLEEP_REFRESH);
