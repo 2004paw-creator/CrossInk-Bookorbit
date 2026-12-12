@@ -13,12 +13,11 @@ Based on CrossInk v2.0.0, on top of v2.0.0+bookorbit.2.
 
 - **Retry Sleep Sync** (Settings > System, X4 Classic and other ESP32-S3 readers): a Sync on Sleep that could not reach the server, on a book read further since its last sync, is retried from deep sleep on a timer, behind the sleep screen, until one gets through. **Retry Every**, **Retry From**/**Until** (local hours) and **Retry Attempts** set when and how often; a real wake, a low battery or a successful sync ends the retries. Off by default.
 - A **Finish Date** status bar item: when the book should be finished at the last two weeks' reading on this device, at least five minutes a day ("done Thu", "done tomorrow", "done 19 Dec").
-- The Dashboard theme's home and sleep screen show the same **Done by** date on readers without a clock chip once the clock has been set over Wi-Fi; they only showed it with a clock chip.
 - The X4 Classic build writes `/battery_log.csv` (one row per sleep and wake; retries are marked `SleepSyncRetry`) to measure what the retries cost.
 
 ### Changed
 
-- **Time Left** in a book with no reading pace of its own starts from this device's average pace across all books instead of waiting for three page turns. The book's own pace takes over within ten pages. The book estimate still waits for the first chapter's first pages to be laid out.
+- **Time Left** in a book with no reading pace of its own starts from this device's average pace across all books instead of waiting for three page turns. The book's own pace takes over within ten pages. The BookOrbit Home's **Current book** and **Finish by** tiles show it too, once the book has been opened. The book estimate still waits for the first chapter's first pages to be laid out.
 - **Check for Updates** reads this fork's releases (2004paw-creator/CrossInk-Bookorbit).
 
 ## [v2.0.0+bookorbit.2] - 2026-12-01

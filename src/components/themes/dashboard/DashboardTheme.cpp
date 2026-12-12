@@ -26,7 +26,6 @@
 #include "components/TouchRegistry.h"
 #include "components/UITheme.h"
 #include "components/UiAppHelpers.h"
-#include "util/ReadingForecast.h"
 #include "components/icons/afternoon.h"
 #include "components/icons/book24.h"
 #include "components/icons/evening.h"
@@ -262,6 +261,7 @@ void drawDashboardStats(const GfxRenderer& renderer, const Rect& coverRect, cons
                         const float progressPercent, const bool showStats, const bool black = true) {
   const int blockH = statsBlockHeight(renderer);
   const bool showRtcStats = halClock.isAvailable();
+  const int rowCount = showRtcStats ? kStatsRowCount : kStatsRowCountX4;
   const BookReadingStats emptyStats{};
   const BookReadingStats& bookStats = stats != nullptr ? *stats : emptyStats;
   char value[40];
@@ -270,12 +270,6 @@ void drawDashboardStats(const GfxRenderer& renderer, const Rect& coverRect, cons
   char finishDate[24];
   uint32_t estimatedSeconds = 0;
   const bool hasEstimate = bookStats.estimatedTimeLeft(progressPercent, estimatedSeconds);
-  // Without a clock chip the RTC rows stay hidden, but a clock set over Wi-Fi still dates
-  // the finish at the last two weeks' reading (util/ReadingForecast.h): one more row.
-  char forecast[24];
-  const bool showForecastRow = showStats && !showRtcStats && hasEstimate && !bookStats.isCompleted &&
-                               ReadingForecast::formatFinish(estimatedSeconds, forecast, sizeof(forecast));
-  const int rowCount = showRtcStats ? kStatsRowCount : kStatsRowCountX4 + (showForecastRow ? 1 : 0);
   if (!showStats) {
     if (hasEstimate) {
       formatCompactDuration(estimatedSeconds, value, sizeof(value));
@@ -342,10 +336,6 @@ void drawDashboardStats(const GfxRenderer& renderer, const Rect& coverRect, cons
     const uint32_t avgSeconds = bookStats.sessionCount > 0 ? bookStats.totalReadingSeconds / bookStats.sessionCount : 0;
     BookReadingStats::formatDuration(avgSeconds, value, sizeof(value));
     drawStatsRow(renderer, coverRect, rowY, value, tr(STR_STATS_AVG_SESSION_LBL), black);
-    if (showForecastRow) {
-      rowY = statsBlockTop(coverRect, ++rowIndex, blockH, rowCount);
-      drawStatsRow(renderer, coverRect, rowY, forecast, tr(STR_FINISH_LBL), black);
-    }
     return;
   }
 
