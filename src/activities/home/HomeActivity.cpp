@@ -25,6 +25,7 @@
 #include "../reader/BookStatsActivity.h"
 #include "../reader/BookStatsTracking.h"
 #include "../reader/EpubReaderUtils.h"
+#include "AppCapabilities.h"
 #include "BookOrbitCredentialStore.h"
 #include "BookOrbitDownloadIndex.h"
 #include "BookOrbitHomeStore.h"
@@ -214,7 +215,9 @@ void appendHomeMenuItems(HomeMenuEntries& items, bool hasPlugins, bool hasReadin
     items.push({savedItemsLabel(hasBookmarks, hasClippings), BookmarkIcon, HomeMenuAction::Bookmarks});
   }
 
+#if CROSSINK_APP_CAP_GAMES
   items.push({tr(STR_GAMES), UIIcon::Plugins, HomeMenuAction::Games});
+#endif
   items.push({tr(STR_FILE_TRANSFER), Transfer, HomeMenuAction::FileTransfer});
   items.push({tr(STR_SETTINGS_TITLE), Settings, HomeMenuAction::Settings});
 }
@@ -250,7 +253,9 @@ HomeMenuEntries buildMinimalMenuItems(bool hasPlugins, bool hasReadingStats, boo
     items.push({tr(STR_READING_STATS), Chart, HomeMenuAction::ReadingStats});
   }
 
+#if CROSSINK_APP_CAP_GAMES
   items.push({tr(STR_GAMES), UIIcon::Plugins, HomeMenuAction::Games});
+#endif
   items.push({tr(STR_FILE_TRANSFER), Transfer, HomeMenuAction::FileTransfer});
   if (fullMenu) {
     items.push({tr(STR_HOME_CUSTOMIZE), UIIcon::HomeLayout, HomeMenuAction::CustomizeHome});
@@ -3206,12 +3211,14 @@ void HomeActivity::onSettingsOpen() { activityManager.goToSettings(); }
 void HomeActivity::onFileTransferOpen() { activityManager.goToFileTransfer(); }
 
 void HomeActivity::openGames() {
+#if CROSSINK_APP_CAP_GAMES
   auto menu = makeUniqueNoThrow<GamesMenuActivity>(renderer, mappedInput);
   if (!menu) {
     LOG_ERR("HOME", "Cannot allocate the Games menu");
     return;
   }
   activityManager.replaceActivity(std::move(menu));
+#endif
 }
 
 void HomeActivity::onPluginsOpen() { activityManager.goToPlugins(); }

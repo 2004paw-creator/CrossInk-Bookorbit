@@ -31,6 +31,17 @@
 #error "CROSSINK_APP_CAP_OPDS must be 0 or 1"
 #endif
 
+// Wordle, Chess, Chess Puzzles, Hold'em and Blackjack on the Home menu. On by default;
+// the X3/X4 (C3) build turns them off, as they no longer fit its app partition with
+// everything else. Only the Home entry points are guarded, so the linker drops the rest.
+#ifndef CROSSINK_APP_CAP_GAMES
+#define CROSSINK_APP_CAP_GAMES 1
+#endif
+
+#if CROSSINK_APP_CAP_GAMES != 0 && CROSSINK_APP_CAP_GAMES != 1
+#error "CROSSINK_APP_CAP_GAMES must be 0 or 1"
+#endif
+
 // Native simulator BoardConfig intentionally exposes only simulated runtime
 // profiles, so keep this firmware-image identity available at the app layer.
 #if defined(FREEINK_DEVICE_X4CLASSIC) && FREEINK_DEVICE_X4CLASSIC
