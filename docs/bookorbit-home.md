@@ -25,7 +25,7 @@ _Screenshots taken in the simulator, with invented books, covers and reading dat
 Go to **Settings > Display > UI Theme** and choose **BookOrbit**. The theme works
 without a BookOrbit account. The tiles that need the server then use the reading done on
 the device. With an account (see
-[Setting up your BookOrbit account](../README.md#setting-up-your-bookorbit-account)),
+[Setting up your BookOrbit account](./bookorbit-guide.md#setting-up-your-bookorbit-account)),
 you also get the catalog's shelves, the yearly goal, the next badge, the highlight of the
 day and the reading from your other devices.
 

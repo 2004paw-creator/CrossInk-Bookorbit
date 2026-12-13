@@ -18,11 +18,14 @@ Based on CrossInk v2.0.0, on top of v2.0.0+bookorbit.2.
 - **Chess Puzzles** in Games: 2,400 puzzles from the Lichess puzzle database (CC0), from 500 to 2,700 rated, matched to a puzzle rating that rises and falls with your results. A wrong move offers Try again, Solution or Next puzzle; the menu has a theme hint. The rating and the puzzles already seen are saved.
 - **Sync & Battery Line** on the sleep screen (Settings > Display > Sleep, on by default): when the reader last reached the BookOrbit server ("Synced 17:42", or "Not synced since yesterday 08:10" when a sync with new progress failed), the battery, and the days it has left at the rate it has really been going down since the last charge. Below 15% a black **Charge me** box is added. The generated sleep screens (Dashboard, Reading Stats, Minimal) show it at the top, covers and the logo screens at the bottom. It is drawn again after every sleep sync, so it shows the latest attempt.
 - **Battery (days left)** reader status bar item.
+- **Sync on Wake** (BookOrbit Sync, off by default): a power-button wake that resumes the open book syncs it first. It joins a saved Wi-Fi network without the picker, follows the Smart sync rules and opens the book by itself, even when the sync fails; only a conflict those rules cannot settle asks. Skipped within 10 minutes of the last sync attempt, below 10% battery without a charger, and with no saved Wi-Fi.
 - The X4 Classic build writes `/battery_log.csv` (one row per sleep and wake; retries are marked `SleepSyncRetry`) to measure what the retries cost.
 
 ### Changed
 
 - **Time Left** in a book with no reading pace of its own starts from this device's average pace across all books instead of waiting for three page turns. The book's own pace takes over within ten pages. The BookOrbit Home's **Current book** and **Finish by** tiles show it too, once the book has been opened. The book estimate still waits for the first chapter's first pages to be laid out.
+- The X3/X4 (ESP32-C3) build leaves the **Games** out: with them it no longer fit its app partition. The X4 Classic keeps them.
+- The README is short now; the full descriptions moved to `docs/paw-additions.md` and `docs/bookorbit-guide.md`.
 - **Check for Updates** reads this fork's releases (2004paw-creator/CrossInk-Bookorbit).
 
 ## [v2.0.0+bookorbit.2] - 2026-12-01
