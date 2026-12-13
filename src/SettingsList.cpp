@@ -567,6 +567,11 @@ void forEachBaseSetting(SettingVisitor visitor, void* context) {
                          "sleepSyncRetryUntilHour", StrId::STR_CAT_SYSTEM));
   add(SettingInfo::Value(StrId::STR_SLEEP_SYNC_RETRY_ATTEMPTS, &CrossPointSettings::sleepSyncRetryMaxAttempts,
                          {1, 24, 1}, "sleepSyncRetryMaxAttempts", StrId::STR_CAT_SYSTEM));
+  // A nightly sync from deep sleep (see util/MorningSync.h).
+  add(SettingInfo::Toggle(StrId::STR_MORNING_SYNC, &CrossPointSettings::morningSync, "morningSync",
+                          StrId::STR_CAT_SYSTEM));
+  add(SettingInfo::Value(StrId::STR_MORNING_SYNC_HOUR, &CrossPointSettings::morningSyncHour, {0, 23, 1},
+                         "morningSyncHour", StrId::STR_CAT_SYSTEM));
 #endif
   // Persistence flag for NTP debounce. Resetting from the web UI forces a re-sync
   // on next WiFi connect, which is useful when crossing time zones.

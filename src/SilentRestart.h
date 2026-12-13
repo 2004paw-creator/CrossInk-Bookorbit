@@ -66,6 +66,9 @@ constexpr uint32_t BOOKORBIT_SLEEP_SYNC_PAYLOAD_QUICK_RESUME = 1u << 1;
 // sleep. The restart drops that knowledge, which upstream otherwise carries from sleep to
 // wake (see library::ScanSleepToken), so the sleep sync hands it over to its own sleep.
 constexpr uint32_t BOOKORBIT_SLEEP_SYNC_PAYLOAD_LIBRARY_CURRENT = 1u << 2;
+// BOOKORBIT_SLEEP_SYNC payload: the sync is a Morning Sync, started by the RTC timer at the
+// set hour rather than by a sleep (see util/MorningSync.h). Its failure starts no retries.
+constexpr uint32_t BOOKORBIT_SLEEP_SYNC_PAYLOAD_MORNING = 1u << 3;
 // BOOKORBIT_HOME_REFRESH payload: the same for the Home tile's sync, whose device scan
 // would otherwise rebuild a Library index that still matches the card.
 constexpr uint32_t BOOKORBIT_HOME_REFRESH_PAYLOAD_LIBRARY_CURRENT = 1u << 0;
@@ -121,7 +124,8 @@ bool sleepSyncWakeRequested();
 void wakeFromSleepSync();
 // Records whether the sleep sync reached the server, and whether the book had moved since
 // its last sync. One that did not reach it is retried from deep sleep on S3 boards when
-// Retry Sleep Sync is on (see util/SleepSyncRetry.h). Call before completeSleepAfterSleepSync().
+// Retry Sleep Sync is on (see util/SleepSyncRetry.h); a Morning Sync records its night
+// instead (see util/MorningSync.h). Call before completeSleepAfterSleepSync().
 void noteSleepSyncOutcome(bool synced, bool advanced);
 // Ends the sleep sync by entering the deep sleep it postponed (or waking, if Power
 // was pressed meanwhile). The sleep screen is still on the panel and is left as is.

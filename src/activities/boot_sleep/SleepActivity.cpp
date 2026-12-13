@@ -710,6 +710,15 @@ void SleepActivity::onEnter() {
 
 bool SleepActivity::rendersQuickResume() const { return SETTINGS.usesQuickResumeSleep(fromTimeout); }
 
+// The direct waveform paints the gray image straight over whatever the panel shows, which
+// is right over the black-and-white page a sleep starts from. A redraw goes over the gray
+// sleep screen itself, which the sync behind it has faded: painted directly, the grays
+// come out lighter each time (a retry series redraws every attempt). The redraw takes the
+// separate base instead, a clean black-and-white refresh before the gray pass.
+bool SleepActivity::useDirectGrayscale() const {
+  return pass != SleepScreenPass::Redraw && renderer.supportsDirectGrayscale();
+}
+
 // A Page Overlay is drawn over the screen shown before sleep, which the sync boot never
 // draws: keep it for the redraw. The frame buffer still holds it at this point, unless the
 // sleep popup could not restore the pixels it covered (showSleepPopup()).
@@ -1073,7 +1082,7 @@ bool SleepActivity::renderBitmapSleepScreen(Bitmap& bitmap) const {
   const bool hasGreyscale = bitmap.hasGreyscale() &&
                             SETTINGS.sleepScreenCoverFilter == CrossPointSettings::SLEEP_SCREEN_COVER_FILTER::NO_FILTER;
   const bool absolute = renderer.supportsAbsoluteGrayscale();
-  const bool direct = absolute && renderer.supportsDirectGrayscale();
+  const bool direct = absolute && useDirectGrayscale();
 
   // Direct grayscale consumes only the two complete gray planes. Other modes
   // still need the B/W base, so only Direct can skip this extra image decode.
@@ -1403,8 +1412,7 @@ void SleepActivity::renderOverlaySleepScreen(Bitmap* cover) const {
     }
     if (cover && cover->hasGreyscale() && SETTINGS.sleepScreenCoverFilter == CrossPointSettings::NO_FILTER &&
         renderer.supportsAbsoluteGrayscale() &&
-        (renderer.supportsDirectGrayscale() ? renderer.displayDirectGrayscaleBase()
-                                            : renderer.displayAbsoluteGrayscaleBase())) {
+        (useDirectGrayscale() ? renderer.displayDirectGrayscaleBase() : renderer.displayAbsoluteGrayscaleBase())) {
       bool success = true;
       for (const auto mode : {GfxRenderer::GRAYSCALE_LSB, GfxRenderer::GRAYSCALE_MSB}) {
         renderer.setRenderMode(mode);
@@ -1510,8 +1518,7 @@ void SleepActivity::renderOverlaySleepScreen(Bitmap* cover) const {
 
     const bool absolute = renderer.supportsAbsoluteGrayscale();
     if (!absolute) return OverlayDrawResult::Drawn;
-    if (!(renderer.supportsDirectGrayscale() ? renderer.displayDirectGrayscaleBase()
-                                             : renderer.displayAbsoluteGrayscaleBase())) {
+    if (!(useDirectGrayscale() ? renderer.displayDirectGrayscaleBase() : renderer.displayAbsoluteGrayscaleBase())) {
       return OverlayDrawResult::Drawn;
     }
 

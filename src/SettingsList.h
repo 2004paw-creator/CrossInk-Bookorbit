@@ -1229,6 +1229,9 @@ inline std::vector<SettingInfo> buildSystemDeviceSettingsList(const std::vector<
   addSettingByName(settings, allSettings, StrId::STR_SLEEP_SYNC_RETRY_FROM);
   addSettingByName(settings, allSettings, StrId::STR_SLEEP_SYNC_RETRY_UNTIL);
   addSettingByName(settings, allSettings, StrId::STR_SLEEP_SYNC_RETRY_ATTEMPTS);
+  // The nightly sync from deep sleep (see util/MorningSync.h), also on the clock.
+  addSettingByName(settings, allSettings, StrId::STR_MORNING_SYNC);
+  addSettingByName(settings, allSettings, StrId::STR_MORNING_SYNC_HOUR);
 #endif
   return settings;
 }

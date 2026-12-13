@@ -10,6 +10,7 @@ _Simulator screenshots. Paintings by Vermeer and Bruegel (public domain); cover 
 
 - **Sync that keeps trying.** If Sync on Sleep can't reach your server (say you read on Wi-Fi the reader can't join), the reader wakes on a timer later and tries again, within hours you choose.
 - **Sync on Wake.** Waking the reader syncs the book first, so it opens where you left off on another device.
+- **Morning Sync.** At 4 in the morning the reader wakes, syncs and goes back to sleep, so it already opens where you stopped reading on another device the night before.
 - **Sleep screen status line.** When it last synced, the battery, and how many days it has left, plus a "Charge me" box below 15%.
 - **Reading forecasts.** Time left from your first page, and the date you'll finish the book in the status bar.
 - **Games.** Wordle, Chess (eight levels), 2,400 Chess Puzzles, Texas Hold'em and Blackjack, all offline.

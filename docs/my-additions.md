@@ -19,13 +19,21 @@ The full description of what I added on top of [CrossInk-Bookorbit](https://gith
 - **It is skipped** when the last sync attempt was under 10 minutes ago (for example the Sync on Sleep you just did), when the battery is below 10% with no charger, and when no Wi-Fi network is saved.
 - **The cost.** Out of range of every saved network, a wake can wait up to about 17 seconds before the book opens; the 10-minute rule keeps that to once per 10 minutes. It is off by default.
 
+## Morning Sync (ESP32-S3 boards)
+
+- **Wake up to the right page.** Sync on Sleep sends this reader's progress, but nothing fetches what you read later on another device until you wake the reader. With **Settings → System → Morning Sync** on, the reader wakes on a timer every night, syncs the open book behind the sleep screen and goes back to sleep. In the morning the book opens where the other device left it.
+- **When.** **Morning Sync At (hour)** sets the hour, 4 by default. If that sync can't reach the server, it tries once more an hour later. A sync that gets through ends the night.
+- **It is skipped** when no book is open, no Wi-Fi network is saved, the battery is below 15% with no charger, or the reader doesn't know the time yet (it learns it at every sync).
+- **The cost.** One sync a night, about 0.05% of a charge. It is off by default.
+- **Next to the retries.** A pending sleep sync retry and the morning sync share the reader's wake-up timer; whichever is due first wakes it. A morning sync that gets through also ends the retries, as it sent what they were waiting to send.
+
 ## Sleep screen status line
 
 ![The sleep screen status line over a painting, over the book's cover, and with the Charge me box at low battery](images/paw/sleep-status-preview.png)
 
 _Simulator screenshots. Paintings by Vermeer and Bruegel (public domain); cover from Standard Ebooks (CC0)._
 
-- **When it last synced.** The line shows "Synced 17:42", or "Not synced since yesterday 08:10" when a sync with new progress failed. It is redrawn after every background sync, so it shows the latest attempt.
+- **When it last synced.** The line shows "Synced 17:42", or "Not synced since yesterday 08:10" when a sync with new progress failed. It is redrawn after every background sync, so it shows the latest attempt. The redraw starts with a black-and-white refresh, so a cover keeps its contrast through many retries instead of fading a little with each one.
 - **Battery and days left.** The days-left estimate comes from how fast the battery has really been going down since the last charge.
 - **Charge me.** Below 15% a black box is added, so you notice before you leave the house.
 - **Settings.** Turn it on or off in **Settings → Display → Sleep → Sync & Battery Line**. The days left is also available as a reader status bar item, **Battery (days left)**.
@@ -58,7 +66,7 @@ The card, chess and word logic lives in `src/games/` with unit tests in `test/ga
 
 ## Diagnostics
 
-- **Battery log.** The X4 Classic build writes `/battery_log.csv` on the SD card: one line per boot, sleep and wake, with the battery level and what woke the reader. It is there to check what the sync retries cost in battery.
+- **Battery log.** The X4 Classic build writes `/battery_log.csv` on the SD card: one line per boot, sleep and wake, with the battery level and what woke the reader (`SleepSyncRetry` for a retry, `MorningSync` for a morning sync). It is there to check what the sync retries cost in battery.
 
 ## Building and previewing
 

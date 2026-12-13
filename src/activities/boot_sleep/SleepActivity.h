@@ -34,6 +34,8 @@ class SleepActivity final : public Activity {
  private:
   void renderSleepScreen();
   bool rendersQuickResume() const;
+  // Whether the gray pass may use the direct waveform: not on a redraw (see the .cpp).
+  bool useDirectGrayscale() const;
   void recordOverlayBackground() const;
   void recordRandomImage() const;
   void loadRedrawRecord();

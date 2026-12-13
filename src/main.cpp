@@ -37,6 +37,7 @@
 
 #include "AppCapabilities.h"
 #include "util/DeviceStatus.h"
+#include "util/MorningSync.h"
 #include "util/SleepSyncRetry.h"
 #if FREEINK_DEVICE_PICCO
 #include "util/SlideSwitchToggle.h"
@@ -383,6 +384,9 @@ RTC_NOINIT_ATTR uint32_t silentReaderPageBuildFlags;
 // util/SleepSyncRetry.h). Validated by its own magic and check word, as RTC_NOINIT memory
 // holds garbage after power loss.
 RTC_NOINIT_ATTR SleepSyncRetry::State sleepSyncRetryState;
+// Morning Sync's schedule: the settings, the slot the timer is armed for, the night done
+// (see util/MorningSync.h). Validated the same way.
+RTC_NOINIT_ATTR MorningSync::State morningSyncState;
 #if FREEINK_DEVICE_PICCO
 RTC_NOINIT_ATTR UsbSleepWakeToken piccoUsbWakeToken;
 static SlideSwitchToggle piccoSlideSwitch;
@@ -426,7 +430,8 @@ static PowerButtonWakeWatcher sleepSyncWakeWatcher;
 static bool sleepSyncAfterQuickResumeSleep = false;
 // The payload this sleep sync boot started from, replayed by its retries.
 static uint32_t sleepSyncPayload = 0;
-static void armSleepSyncRetryTimer();
+static void armSleepWakeTimer();
+static void configureMorningSync();
 // Defined after enterDeepSleep(), which upstream's sleep-overlay test expects right after
 // the Picco charge overlay (test/scripts/test_sleep_charge_overlay.py).
 static void powerDownForDeepSleep(bool monochromeSleepFrame);
@@ -1488,6 +1493,8 @@ static void powerDownForDeepSleep([[maybe_unused]] const bool monochromeSleepFra
   BatteryDiagnosticLog::record(BatteryDiagnosticLog::Event::Sleep, BoardConfig::ACTIVE.name);
   // One reading per sleep feeds the sleep screen's "days left" (util/DeviceStatus.h).
   DeviceStatus::noteBattery(powerManager.getBatteryPercentage(), gpio.isUsbConnected());
+  // While the card is still up: whether a Morning Sync would find anything to sync.
+  configureMorningSync();
   std::optional<RenderLock> storageSleepLock;
   if (!RenderLock::heldByCurrentTask()) storageSleepLock.emplace();
   libraryScanSleepToken.save(!library::libraryIndexNeedsRefresh());
@@ -1542,7 +1549,7 @@ static void powerDownForDeepSleep([[maybe_unused]] const bool monochromeSleepFra
     return;
   }
 #endif
-  armSleepSyncRetryTimer();
+  armSleepWakeTimer();
   powerManager.startDeepSleep(gpio, SETTINGS.keepClockInSleep != 0);
 }
 
@@ -1564,6 +1571,26 @@ static bool shouldSyncBookOrbitBeforeSleep() {
     return false;
   }
   return true;
+}
+
+// Copies the Morning Sync settings in for the deep sleep about to start (see
+// util/MorningSync.h). Off when the sync would find nothing to do, by the same checks a
+// sleep sync makes (no account, no open book, no saved network), or on a low battery.
+static void configureMorningSync() {
+#if FREEINK_MCU_S3
+  MorningSync::Config config;
+  config.hour = SETTINGS.morningSyncHour;
+  config.utcOffsetQ = SETTINGS.clockUtcOffsetQ;
+  if (SETTINGS.morningSync != 0 && BOOKORBIT_STORE.hasCredentials() && WIFI_STORE.getCredentialCount() > 0) {
+    const std::string& bookPath = APP_STATE.openEpubPath;
+    config.enabled = !bookPath.empty() && FsHelpers::hasEpubExtension(bookPath) && Storage.exists(bookPath.c_str());
+  }
+  if (config.enabled && powerManager.getBatteryPercentage() < SleepSyncRetry::MIN_BATTERY_PERCENT &&
+      !gpio.isUsbConnected()) {
+    config.enabled = false;
+  }
+  MorningSync::configure(morningSyncState, config);
+#endif
 }
 
 // Sync on Wake skips a wake this soon after the last sync attempt: a reader picked up
@@ -1631,7 +1658,12 @@ static void restartIntoSleepSync(const bool powerHeldAtSleep, const bool isQuick
   restartForSleepSync(true);
 }
 
-static bool startBookOrbitSleepSync(const uint32_t payload) {
+static bool startBookOrbitSleepSync(uint32_t payload) {
+  // A Morning Sync starts from the timer, not from a sleep that knew its screen: the Quick
+  // Resume frame is still on the card exactly while it is the one on the panel.
+  if ((payload & BOOKORBIT_SLEEP_SYNC_PAYLOAD_MORNING) != 0 && Storage.exists(SLEEP_FRAME_FILE)) {
+    payload |= BOOKORBIT_SLEEP_SYNC_PAYLOAD_QUICK_RESUME;
+  }
   sleepSyncPayload = payload;
   sleepSyncAfterQuickResumeSleep = (payload & BOOKORBIT_SLEEP_SYNC_PAYLOAD_QUICK_RESUME) != 0;
   // The sync leaves the books on the card alone, so a Library index that was current when
@@ -1653,6 +1685,15 @@ static bool startBookOrbitSleepSync(const uint32_t payload) {
 bool sleepSyncWakeRequested() { return sleepSyncWakeWatcher.wakeRequested(); }
 
 void noteSleepSyncOutcome(const bool synced, const bool advanced) {
+  if ((sleepSyncPayload & BOOKORBIT_SLEEP_SYNC_PAYLOAD_MORNING) != 0) {
+    // A Morning Sync ends its night when it gets through. Either way it leaves a pending
+    // retry series alone, except that one that got through also sent what the retries
+    // were waiting to send.
+    MorningSync::recordOutcome(morningSyncState, synced);
+    if (synced) SleepSyncRetry::clear(sleepSyncRetryState);
+    LOG_INF("SLP", "Morning sync %s", synced ? "reached the server" : "did not reach the server");
+    return;
+  }
   const uint16_t battery = powerManager.getBatteryPercentage();
   SleepSyncRetry::Outcome outcome;
   outcome.synced = synced;
@@ -1676,23 +1717,40 @@ void noteSleepSyncOutcome(const bool synced, const bool advanced) {
   }
 }
 
-// Wakes the device from deep sleep for the next attempt of a pending sleep sync retry.
-// Only S3 boards keep the RTC timer running through deep sleep (the battery latch stays
-// held there; see HalPowerManager::startDeepSleep), so C3 boards never arm it.
-static void armSleepSyncRetryTimer() {
+// Wakes the device from deep sleep for whichever comes first: the next attempt of a
+// pending sleep sync retry, or the next Morning Sync slot (which needs a trusted clock).
+// MorningSync records which of the two the timer is for, so the wake can tell. Only S3
+// boards keep the RTC timer running through deep sleep (the battery latch stays held
+// there; see HalPowerManager::startDeepSleep), so C3 boards never arm it.
+static void armSleepWakeTimer() {
 #if FREEINK_MCU_S3 && !defined(SIMULATOR)
-  if (!SleepSyncRetry::pending(sleepSyncRetryState)) return;
   uint32_t epoch = 0;
   const bool haveClock = WallClock::now(epoch);
-  const uint32_t minuteOfDay =
-      haveClock ? SleepSyncRetry::localMinuteOfDay(epoch, SleepSyncRetry::utcOffsetQ(sleepSyncRetryState)) : 0;
-  const uint32_t minutes = SleepSyncRetry::minutesUntilNextAttempt(sleepSyncRetryState, haveClock, minuteOfDay);
-  if (esp_sleep_enable_timer_wakeup(static_cast<uint64_t>(minutes) * 60ULL * 1000ULL * 1000ULL) != ESP_OK) {
-    LOG_ERR("SLP", "Could not arm the sleep sync retry timer");
+  uint64_t seconds = 0;
+  const bool retry = SleepSyncRetry::pending(sleepSyncRetryState);
+  if (retry) {
+    const uint32_t minuteOfDay =
+        haveClock ? SleepSyncRetry::localMinuteOfDay(epoch, SleepSyncRetry::utcOffsetQ(sleepSyncRetryState)) : 0;
+    seconds =
+        static_cast<uint64_t>(SleepSyncRetry::minutesUntilNextAttempt(sleepSyncRetryState, haveClock, minuteOfDay)) *
+        60ULL;
+  }
+  const uint32_t slot = haveClock ? MorningSync::nextSlot(morningSyncState, epoch) : 0;
+  const bool morning = slot != 0 && (!retry || static_cast<uint64_t>(slot - epoch) < seconds);
+  if (morning) seconds = slot - epoch;
+  MorningSync::setArmedSlot(morningSyncState, morning ? slot : 0);
+  if (seconds == 0) return;
+  if (esp_sleep_enable_timer_wakeup(seconds * 1000ULL * 1000ULL) != ESP_OK) {
+    LOG_ERR("SLP", "Could not arm the sleep wake timer");
+    MorningSync::setArmedSlot(morningSyncState, 0);
     return;
   }
-  LOG_INF("SLP", "Sleep sync retry in %u min (%u left, clock %s)", static_cast<unsigned>(minutes),
-          static_cast<unsigned>(sleepSyncRetryState.attemptsLeft), haveClock ? "known" : "unknown");
+  if (morning) {
+    LOG_INF("SLP", "Morning sync in %u min", static_cast<unsigned>(seconds / 60));
+  } else {
+    LOG_INF("SLP", "Sleep sync retry in %u min (%u left, clock %s)", static_cast<unsigned>(seconds / 60),
+            static_cast<unsigned>(sleepSyncRetryState.attemptsLeft), haveClock ? "known" : "unknown");
+  }
 #endif
 }
 
@@ -1813,14 +1871,25 @@ void setup() {
   }
   const esp_sleep_wakeup_cause_t rawWakeupCause = esp_sleep_get_wakeup_cause();
 #if FREEINK_MCU_S3 && !defined(SIMULATOR)
-  // A timer wake is a pending sleep sync retry: hand it to the same silent boot a sleep
-  // takes into its sync, which leaves the sleep screen alone and ends in deep sleep.
-  // Nothing has been mounted or drawn yet, so there is nothing to flush first.
+  // A timer wake is a Morning Sync slot or a pending sleep sync retry (armSleepWakeTimer()
+  // recorded which): hand it to the same silent boot a sleep takes into its sync, which
+  // leaves the sleep screen alone and ends in deep sleep. Nothing has been mounted or
+  // drawn yet, so there is nothing to flush first.
   if (rawResetReason == ESP_RST_DEEPSLEEP && rawWakeupCause == ESP_SLEEP_WAKEUP_TIMER) {
-    uint32_t retryPayload = 0;
-    if (SleepSyncRetry::takeAttempt(sleepSyncRetryState, retryPayload)) {
+    uint32_t syncPayload = 0;
+    bool attempt = false;
+    if (MorningSync::takeAttempt(morningSyncState)) {
+      syncPayload = BOOKORBIT_SLEEP_SYNC_PAYLOAD_MORNING;
+      // The restart drops the Library index token this deep sleep wake would read: hand it
+      // over in the payload, as the sleep sync does for its own sleep.
+      if (libraryScanSleepToken.consume(true)) syncPayload |= BOOKORBIT_SLEEP_SYNC_PAYLOAD_LIBRARY_CURRENT;
+      attempt = true;
+    } else {
+      attempt = SleepSyncRetry::takeAttempt(sleepSyncRetryState, syncPayload);
+    }
+    if (attempt) {
       silentRebootTarget = static_cast<uint32_t>(NetworkBootTarget::BOOKORBIT_SLEEP_SYNC);
-      silentRebootPayload = retryPayload;
+      silentRebootPayload = syncPayload;
       silentRebootMagic = SILENT_REBOOT_MAGIC;
       ESP.restart();
     }
@@ -1924,7 +1993,7 @@ void setup() {
       !(FREEINK_DEVICE_PICCO && gpio.isUsbConnected()) &&
       !gpio.verifyPowerButtonWakeup(shortPressWakes, CrossPointSettings::POWER_BUTTON_LONG_PRESS_MS)) {
     LOG_DBG("MAIN", "Power-button wake not held through verification, sleeping");
-    armSleepSyncRetryTimer();
+    armSleepWakeTimer();
     powerManager.startDeepSleep(gpio, keepLatchInSleep);
   }
 #endif
@@ -2018,7 +2087,7 @@ void setup() {
         }
       }
 #endif
-      armSleepSyncRetryTimer();
+      armSleepWakeTimer();
       powerManager.startDeepSleep(gpio);
       return;
     case HalGPIO::WakeupReason::AfterFlash:
@@ -2083,11 +2152,14 @@ void setup() {
 #endif
   mirrorWakeShortPressToNvs();
   // Needs SETTINGS for the clock's UTC offset, so it cannot run any earlier.
-  BatteryDiagnosticLog::record(
-      BatteryDiagnosticLog::Event::Wake, BoardConfig::ACTIVE.name,
-      sleepSyncBoot ? (SleepSyncRetry::valid(sleepSyncRetryState) && sleepSyncRetryState.inRetry != 0 ? "SleepSyncRetry"
-                                                                                                      : "SleepSync")
-                    : wakeupRouteName(wakeupReason));
+  const char* sleepSyncRoute = "SleepSync";
+  if ((snapshotPayload & BOOKORBIT_SLEEP_SYNC_PAYLOAD_MORNING) != 0) {
+    sleepSyncRoute = "MorningSync";
+  } else if (SleepSyncRetry::valid(sleepSyncRetryState) && sleepSyncRetryState.inRetry != 0) {
+    sleepSyncRoute = "SleepSyncRetry";
+  }
+  BatteryDiagnosticLog::record(BatteryDiagnosticLog::Event::Wake, BoardConfig::ACTIVE.name,
+                               sleepSyncBoot ? sleepSyncRoute : wakeupRouteName(wakeupReason));
   const bool isSleepWake = wakeupReason == HalGPIO::WakeupReason::PowerButton;
   I18N.begin(SETTINGS.languageCode, SETTINGS.languageCacheGeneration);
   HyphenationPackStore::begin();
