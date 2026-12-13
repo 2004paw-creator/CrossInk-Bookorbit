@@ -25,7 +25,9 @@ Releases from this fork are built for the **Xteink X4 Classic only**, by GitHub 
 
 ### Sleep screen status line
 
-![The sleep screen status line on the Dashboard, logo and Minimal sleep screens](docs/images/paw/sleep-status-preview.png)
+![The sleep screen status line over a painting, over the book's cover, and with the Charge me box at low battery](docs/images/paw/sleep-status-preview.png)
+
+_Simulator screenshots. Paintings by Vermeer and Bruegel (public domain); cover from Standard Ebooks (CC0)._
 
 - **When it last synced.** The line shows "Synced 17:42", or "Not synced since yesterday 08:10" when a sync with new progress failed. It is redrawn after every background sync, so it shows the latest attempt.
 - **Battery and days left.** The days-left estimate comes from how fast the battery has really been going down since the last charge.
