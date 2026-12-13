@@ -1,4 +1,4 @@
-> **This is Paw's fork of [CrossInk-Bookorbit](https://github.com/agosez/CrossInk-Bookorbit)**, itself a fork of [CrossInk](https://github.com/uxjulia/CrossInk) that adds [BookOrbit](https://github.com/bookorbit/bookorbit) integration. It is built for the **Xteink X4 Classic** and adds background sync retries, reading forecasts, a sleep-screen status line and games. Everything from CrossInk-Bookorbit is kept, and its README follows below.
+> **This is Paw's fork of [CrossInk-Bookorbit](https://github.com/agosez/CrossInk-Bookorbit)**, itself a fork of [CrossInk](https://github.com/uxjulia/CrossInk) that adds [BookOrbit](https://github.com/bookorbit/bookorbit) integration. It is built for the **Xteink X4 Classic** and adds background sync retries, Sync on Wake, reading forecasts, a sleep-screen status line and games. Everything from CrossInk-Bookorbit is kept, and its README follows below.
 
 Releases from this fork are built for the **Xteink X4 Classic only**, by GitHub Actions on every push to `main`. A reader running this firmware installs them over Wi-Fi from **Settings → System → Check for Updates**.
 
@@ -15,6 +15,13 @@ Releases from this fork are built for the **Xteink X4 Classic only**, by GitHub 
   - **Retry Attempts**: the most tries after one failed sync.
 - **It only retries when there is something to send.** The book must have moved on since its last successful sync, the battery must be above 15%, and Sync on Sleep must be on.
 - **Each retry is a silent wake.** The reader goes back to sleep as soon as the try is done, and only the sleep screen's status line changes.
+
+### Sync on Wake
+
+- **Pick up where your other device left off.** With **Settings → System → BookOrbit Sync → Sync on Wake** on, waking the reader into your book syncs it with BookOrbit before the page shows. If you read further on another device, the book opens there. If this reader is further along, its position is sent to the server.
+- **No questions asked.** It joins a saved Wi-Fi network on its own, without the network picker, and follows the Smart sync rules. The book opens by itself afterwards, even when the sync fails. Only a conflict those rules can't settle still shows the choice screen.
+- **It is skipped** when the last sync attempt was under 10 minutes ago (for example the Sync on Sleep you just did), when the battery is below 10% with no charger, and when no Wi-Fi network is saved.
+- **The cost.** Out of range of every saved network, a wake can wait up to about 17 seconds before the book opens; the 10-minute rule keeps that to once per 10 minutes. It is off by default.
 
 ### Sleep screen status line
 
