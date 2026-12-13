@@ -41,7 +41,7 @@ class Game {
 
   Position pos_;
   Move moves_[MAX_PLIES];
-  uint64_t hashes_[MAX_PLIES];
+  uint64_t hashes_[MAX_PLIES] = {};
   int count_ = 0;
 };
 

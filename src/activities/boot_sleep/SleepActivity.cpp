@@ -111,7 +111,7 @@ void hideOverlayBatteryStrip(const GfxRenderer& renderer) {
 // B/W base; absolute planes and the B/W frame get the drawing itself.
 constexpr int LOW_BATTERY_PERCENT = 15;
 
-void drawSleepStatus(GfxRenderer& renderer) {
+void drawSleepStatus(const GfxRenderer& renderer) {
   if (!SETTINGS.sleepStatusLine) return;
   const bool charging = gpio.isUsbConnected();
   const uint16_t battery = powerManager.getBatteryPercentage();

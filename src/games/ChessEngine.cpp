@@ -1,6 +1,8 @@
 #include "ChessEngine.h"
 
+#include <algorithm>
 #include <cstring>
+#include <iterator>
 #include <new>
 
 namespace games::chess {
@@ -146,7 +148,7 @@ SearchLimits limitsForLevel(int level) {
   return l;
 }
 
-Engine::Engine(Hooks hooks) : hooks_(hooks) {
+Engine::Engine(const Hooks& hooks) : hooks_(hooks) {
   // The table is a speed-up, not a requirement: without it the engine just
   // searches a little shallower in the same time.
   table_ = new (std::nothrow) TTEntry[TABLE_ENTRIES];
@@ -156,6 +158,8 @@ Engine::Engine(Hooks hooks) : hooks_(hooks) {
   }
   std::memset(history_, 0, sizeof(history_));
   std::memset(killers_, 0, sizeof(killers_));
+  std::memset(scores_, 0, sizeof(scores_));
+  std::memset(path_, 0, sizeof(path_));
 }
 
 Engine::~Engine() { delete[] table_; }
@@ -428,8 +432,10 @@ Move Engine::think(const Position& position, const uint64_t* history, int histor
   lastScore_ = 0;
   lastDepth_ = 0;
   std::memset(killers_, 0, sizeof(killers_));
+  // Older history counts for less in a new search.
   for (auto& row : history_) {
-    for (auto& h : row) h = static_cast<int16_t>(h / 4);
+    std::transform(std::begin(row), std::end(row), std::begin(row),
+                   [](const int16_t h) { return static_cast<int16_t>(h / 4); });
   }
 
   // Only the reversible stretch can repeat, so the last 100 positions suffice.

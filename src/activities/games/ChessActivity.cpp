@@ -97,16 +97,17 @@ void ChessActivity::onExit() {
 bool ChessActivity::loadSaved() {
   auto buffer = makeUniqueNoThrow<char[]>(SAVE_BYTES);
   if (!buffer) return false;
-  const size_t n = Storage.readFileToBuffer(SAVE_PATH, buffer.get(), SAVE_BYTES - 1);
+  char* const text = buffer.get();
+  const size_t n = Storage.readFileToBuffer(SAVE_PATH, text, SAVE_BYTES - 1);
   if (n == 0) return false;
-  buffer[n] = '\0';
+  text[n] = '\0';
   int lvl = 0, color = 0, active = 0, consumed = 0;
-  if (std::sscanf(buffer.get(), "chess1 %d %d %d%n", &lvl, &color, &active, &consumed) != 3) return false;
+  if (std::sscanf(text, "chess1 %d %d %d%n", &lvl, &color, &active, &consumed) != 3) return false;
   if (lvl >= MIN_LEVEL && lvl <= MAX_LEVEL) level = savedLevel = lvl;
   colorChoice = color == 1 ? ColorChoice::Black : ColorChoice::White;
   savedHumanColor = color == 1 ? BLACK : WHITE;
   if (!active) return false;
-  if (!saved->fromText(buffer.get() + consumed)) {
+  if (!saved->fromText(text + consumed)) {
     LOG_ERR("CHESS", "Saved game could not be replayed");
     return false;
   }
@@ -116,9 +117,9 @@ bool ChessActivity::loadSaved() {
 void ChessActivity::save(const bool active) {
   auto buffer = makeUniqueNoThrow<char[]>(SAVE_BYTES);
   if (!buffer) return;
-  int used =
-      std::snprintf(buffer.get(), SAVE_BYTES, "chess1 %d %d %d\n", level, humanColor == BLACK ? 1 : 0, active ? 1 : 0);
-  if (active && !game->toText(buffer.get() + used, SAVE_BYTES - used)) {
+  char* const text = buffer.get();
+  int used = std::snprintf(text, SAVE_BYTES, "chess1 %d %d %d\n", level, humanColor == BLACK ? 1 : 0, active ? 1 : 0);
+  if (active && !game->toText(text + used, SAVE_BYTES - used)) {
     LOG_ERR("CHESS", "Game too long to save");
     return;
   }
@@ -128,7 +129,7 @@ void ChessActivity::save(const bool active) {
     LOG_ERR("CHESS", "Cannot write %s", SAVE_PATH);
     return;
   }
-  file.write(buffer.get(), std::strlen(buffer.get()));
+  file.write(text, std::strlen(text));
   file.close();
 }
 

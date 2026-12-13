@@ -38,7 +38,7 @@ class Engine {
     void* ctx = nullptr;
   };
 
-  explicit Engine(Hooks hooks);
+  explicit Engine(const Hooks& hooks);
   ~Engine();
   Engine(const Engine&) = delete;
   Engine& operator=(const Engine&) = delete;

@@ -1,5 +1,6 @@
 #include "Chess.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <cstring>
@@ -189,27 +190,17 @@ void Position::recomputeHash() {
 }
 
 bool Position::attacked(uint8_t sq, uint8_t by) const {
-  // Pawns.
-  if (by == WHITE) {
-    for (int d : {-15, -17}) {
+  static constexpr int8_t WHITE_PAWN_FROM[2] = {-15, -17};  // a white pawn attacks up the board
+  static constexpr int8_t BLACK_PAWN_FROM[2] = {15, 17};
+  const auto hitFrom = [&](const int8_t* steps, const int count, const uint8_t piece) {
+    return std::any_of(steps, steps + count, [&](const int d) {
       const int s = sq + d;
-      if (onBoard(s) && board[s] == makePiece(WHITE, PAWN)) return true;
-    }
-  } else {
-    for (int d : {15, 17}) {
-      const int s = sq + d;
-      if (onBoard(s) && board[s] == makePiece(BLACK, PAWN)) return true;
-    }
-  }
-  const uint8_t knight = makePiece(by, KNIGHT), king = makePiece(by, KING);
-  for (int d : KNIGHT_STEPS) {
-    const int s = sq + d;
-    if (onBoard(s) && board[s] == knight) return true;
-  }
-  for (int d : KING_STEPS) {
-    const int s = sq + d;
-    if (onBoard(s) && board[s] == king) return true;
-  }
+      return onBoard(s) && board[s] == piece;
+    });
+  };
+  if (hitFrom(by == WHITE ? WHITE_PAWN_FROM : BLACK_PAWN_FROM, 2, makePiece(by, PAWN))) return true;
+  if (hitFrom(KNIGHT_STEPS, 8, makePiece(by, KNIGHT))) return true;
+  if (hitFrom(KING_STEPS, 8, makePiece(by, KING))) return true;
   const uint8_t bishop = makePiece(by, BISHOP), rook = makePiece(by, ROOK), queen = makePiece(by, QUEEN);
   for (int d : BISHOP_DIRS) {
     for (int s = sq + d; onBoard(s); s += d) {
@@ -259,8 +250,8 @@ int Position::generate(Move* out, bool capturesOnly) const {
               addMove(out, n, f, static_cast<uint8_t>(two), DOUBLE_PUSH);
           }
         }
-        for (int side : {-1, 1}) {
-          const int to = from + up + side;
+        for (int dx : {-1, 1}) {
+          const int to = from + up + dx;
           if (!onBoard(to)) continue;
           const uint8_t target = board[to];
           if (target != NONE && colorOf(target) == them) {
