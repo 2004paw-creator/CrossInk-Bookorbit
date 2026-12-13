@@ -20,12 +20,23 @@ Card c(const char* text) {
   const char r = text[0];
   uint8_t rank = 0;
   switch (r) {
-    case 'A': rank = 14; break;
-    case 'K': rank = 13; break;
-    case 'Q': rank = 12; break;
-    case 'J': rank = 11; break;
-    case 'T': rank = 10; break;
-    default: rank = static_cast<uint8_t>(r - '0');
+    case 'A':
+      rank = 14;
+      break;
+    case 'K':
+      rank = 13;
+      break;
+    case 'Q':
+      rank = 12;
+      break;
+    case 'J':
+      rank = 11;
+      break;
+    case 'T':
+      rank = 10;
+      break;
+    default:
+      rank = static_cast<uint8_t>(r - '0');
   }
   const char* suits = "shdc";
   return Card{rank, static_cast<uint8_t>(std::strchr(suits, text[1]) - suits)};
@@ -73,8 +84,10 @@ TEST(Holdem, BlindsAndChipsAreConserved) {
       while (game.turn() >= 0 && guard++ < 200) {
         if (game.humanToAct()) {
           // Alternate passive and aggressive play from the human seat.
-          if ((seed + hand) % 3 == 0) game.raiseTo(game.maxRaiseTo(holdem::HUMAN));
-          else game.checkOrCall();
+          if ((seed + hand) % 3 == 0)
+            game.raiseTo(game.maxRaiseTo(holdem::HUMAN));
+          else
+            game.checkOrCall();
         } else {
           game.botAct();
         }
@@ -92,8 +105,10 @@ TEST(Holdem, FoldingToABetEndsTheHand) {
   game.startHand();
   int guard = 0;
   while (game.turn() >= 0 && guard++ < 50) {
-    if (game.humanToAct()) game.fold();
-    else game.botAct();
+    if (game.humanToAct())
+      game.fold();
+    else
+      game.botAct();
   }
   EXPECT_EQ(game.street, holdem::Street::HandOver);
   EXPECT_TRUE(game.seats[holdem::HUMAN].folded || game.seats[holdem::HUMAN].won > 0);
@@ -126,10 +141,14 @@ TEST(Blackjack, ChipsBalanceOverManyRounds) {
       int guard = 0;
       while (game.phase == blackjack::Phase::PlayerTurn && guard++ < 30) {
         const auto& hand = game.hands[game.active];
-        if (game.can(blackjack::Action::Split)) game.act(blackjack::Action::Split);
-        else if (hand.total() == 11 && game.can(blackjack::Action::Double)) game.act(blackjack::Action::Double);
-        else if (hand.total() < 17) game.act(blackjack::Action::Hit);
-        else game.act(blackjack::Action::Stand);
+        if (game.can(blackjack::Action::Split))
+          game.act(blackjack::Action::Split);
+        else if (hand.total() == 11 && game.can(blackjack::Action::Double))
+          game.act(blackjack::Action::Double);
+        else if (hand.total() < 17)
+          game.act(blackjack::Action::Hit);
+        else
+          game.act(blackjack::Action::Stand);
       }
       ASSERT_EQ(game.phase, blackjack::Phase::Settled);
       ASSERT_EQ(game.chips - before, game.lastNet()) << "seed " << seed << " round " << round;

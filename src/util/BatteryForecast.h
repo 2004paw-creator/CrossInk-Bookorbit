@@ -39,7 +39,8 @@ inline uint16_t segmentRate(const History& h) {
 // Adds a reading. `charging`: on external power right now.
 inline void addSample(History& h, const uint32_t epoch, const uint8_t percent, const bool charging) {
   if (epoch == 0) return;
-  const bool charged = h.segmentStart != 0 && static_cast<int>(percent) >= static_cast<int>(h.lastPercent) + CHARGE_RISE;
+  const bool charged =
+      h.segmentStart != 0 && static_cast<int>(percent) >= static_cast<int>(h.lastPercent) + CHARGE_RISE;
   if (h.segmentStart == 0 || charging || charged || epoch < h.lastSample) {
     // Close the segment: keep its rate if it was long enough to trust.
     const uint16_t rate = segmentRate(h);

@@ -36,8 +36,8 @@
 #include <uzlib.h>
 
 #include "AppCapabilities.h"
-#include "util/SleepSyncRetry.h"
 #include "util/DeviceStatus.h"
+#include "util/SleepSyncRetry.h"
 #if FREEINK_DEVICE_PICCO
 #include "util/SlideSwitchToggle.h"
 #include "util/UsbSleepWakeToken.h"
@@ -2058,11 +2058,11 @@ void setup() {
 #endif
   mirrorWakeShortPressToNvs();
   // Needs SETTINGS for the clock's UTC offset, so it cannot run any earlier.
-  BatteryDiagnosticLog::record(BatteryDiagnosticLog::Event::Wake, BoardConfig::ACTIVE.name,
-                               sleepSyncBoot ? (SleepSyncRetry::valid(sleepSyncRetryState) && sleepSyncRetryState.inRetry != 0
-                                                    ? "SleepSyncRetry"
-                                                    : "SleepSync")
-                                             : wakeupRouteName(wakeupReason));
+  BatteryDiagnosticLog::record(
+      BatteryDiagnosticLog::Event::Wake, BoardConfig::ACTIVE.name,
+      sleepSyncBoot ? (SleepSyncRetry::valid(sleepSyncRetryState) && sleepSyncRetryState.inRetry != 0 ? "SleepSyncRetry"
+                                                                                                      : "SleepSync")
+                    : wakeupRouteName(wakeupReason));
   const bool isSleepWake = wakeupReason == HalGPIO::WakeupReason::PowerButton;
   I18N.begin(SETTINGS.languageCode, SETTINGS.languageCacheGeneration);
   HyphenationPackStore::begin();

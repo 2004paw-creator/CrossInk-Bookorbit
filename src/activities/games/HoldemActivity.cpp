@@ -10,19 +10,20 @@
 #include "games/GameRandom.h"
 
 namespace {
+using game_draw::CardSize;
 using games::holdem::HUMAN;
 using games::holdem::Move;
-using games::holdem::SEATS;
 using games::holdem::Seat;
+using games::holdem::SEATS;
 using games::holdem::Street;
-using game_draw::CardSize;
 
 enum ActionIndex { FOLD = 0, CALL = 1, RAISE = 2, ALL_IN = 3 };
 
 const char* categoryName(const games::poker::Category category) {
-  static const StrId NAMES[] = {StrId::STR_POKER_HIGH_CARD, StrId::STR_POKER_ONE_PAIR, StrId::STR_POKER_TWO_PAIR,
-                                StrId::STR_POKER_TRIPS,     StrId::STR_POKER_STRAIGHT, StrId::STR_POKER_FLUSH,
-                                StrId::STR_POKER_FULL_HOUSE, StrId::STR_POKER_QUADS,   StrId::STR_POKER_STRAIGHT_FLUSH};
+  static const StrId NAMES[] = {
+      StrId::STR_POKER_HIGH_CARD,  StrId::STR_POKER_ONE_PAIR, StrId::STR_POKER_TWO_PAIR,
+      StrId::STR_POKER_TRIPS,      StrId::STR_POKER_STRAIGHT, StrId::STR_POKER_FLUSH,
+      StrId::STR_POKER_FULL_HOUSE, StrId::STR_POKER_QUADS,    StrId::STR_POKER_STRAIGHT_FLUSH};
   return I18N.get(NAMES[category <= games::poker::StraightFlush ? category : 0]);
 }
 
@@ -100,8 +101,10 @@ void HoldemActivity::playSelected() {
   switch (selectedAction) {
     case FOLD:
       // Folding when a check is free would only throw the hand away.
-      if (game.toCall(HUMAN) == 0) game.checkOrCall();
-      else game.fold();
+      if (game.toCall(HUMAN) == 0)
+        game.checkOrCall();
+      else
+        game.fold();
       break;
     case CALL:
       game.checkOrCall();
@@ -268,17 +271,21 @@ void HoldemActivity::render(RenderLock&&) {
 
   if (game.street == Street::HandOver) {
     const char* message = tr(STR_POKER_NEXT_HAND);
-    if (game.humanBusted()) message = tr(STR_POKER_YOU_BUSTED);
-    else if (game.humanWonSession()) message = tr(STR_POKER_YOU_WON);
+    if (game.humanBusted())
+      message = tr(STR_POKER_YOU_BUSTED);
+    else if (game.humanWonSession())
+      message = tr(STR_POKER_YOU_WON);
     renderer.drawCenteredText(UI_12_FONT_ID, actionY + 10, message, true, EpdFontFamily::BOLD);
     const bool sessionOver = game.humanBusted() || game.humanWonSession();
-    game_draw::drawHints(renderer, mappedInput, tr(STR_GAME_EXIT),
-                         sessionOver ? tr(STR_GAME_NEW) : tr(STR_BJ_DEAL), "", "");
+    game_draw::drawHints(renderer, mappedInput, tr(STR_GAME_EXIT), sessionOver ? tr(STR_GAME_NEW) : tr(STR_BJ_DEAL), "",
+                         "");
   } else if (game.humanToAct()) {
     char call[24], raise[24];
     const int owed = game.toCall(HUMAN);
-    if (owed > 0) snprintf(call, sizeof(call), tr(STR_POKER_CALL_FORMAT), owed);
-    else snprintf(call, sizeof(call), "%s", tr(STR_POKER_CHECK));
+    if (owed > 0)
+      snprintf(call, sizeof(call), tr(STR_POKER_CALL_FORMAT), owed);
+    else
+      snprintf(call, sizeof(call), "%s", tr(STR_POKER_CHECK));
     const bool canRaise = game.canRaise(HUMAN);
     snprintf(raise, sizeof(raise), tr(STR_POKER_RAISE_FORMAT), raiseTo);
     const char* labels[ACTION_COUNT] = {tr(STR_POKER_FOLD), call, raise, tr(STR_POKER_ALLIN)};

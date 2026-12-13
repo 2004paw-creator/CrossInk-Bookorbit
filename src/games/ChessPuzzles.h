@@ -12,7 +12,7 @@ namespace games::chess::puzzles {
 constexpr int MAX_MOVES = 7;
 
 struct Puzzle {
-  Position start;  // before the opponent's setup move
+  Position start;         // before the opponent's setup move
   Move moves[MAX_MOVES];  // coordinates only; flags are found when played
   int moveCount = 0;
   int rating = 0;

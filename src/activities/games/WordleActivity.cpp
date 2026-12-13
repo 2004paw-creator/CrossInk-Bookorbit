@@ -187,8 +187,8 @@ void WordleActivity::render(RenderLock&&) {
       letter[0] = c ? static_cast<char>(std::toupper(static_cast<unsigned char>(c))) : '\0';
       const bool submitted = row < guessCount;
       const Mark mark = submitted ? marks[row][column] : Mark::Unknown;
-      drawCell(renderer, gridX + column * (TILE + TILE_GAP), gridY + row * (TILE + TILE_GAP), TILE, TILE, letter,
-               mark, !submitted && c != '\0', false, UI_12_FONT_ID);
+      drawCell(renderer, gridX + column * (TILE + TILE_GAP), gridY + row * (TILE + TILE_GAP), TILE, TILE, letter, mark,
+               !submitted && c != '\0', false, UI_12_FONT_ID);
     }
   }
 
@@ -199,7 +199,8 @@ void WordleActivity::render(RenderLock&&) {
     snprintf(line, sizeof(line), tr(STR_WORDLE_WON_FORMAT), guessCount);
   } else if (over) {
     char upper[WORD_LENGTH + 1];
-    for (int i = 0; i <= WORD_LENGTH; i++) upper[i] = static_cast<char>(std::toupper(static_cast<unsigned char>(answer[i])));
+    for (int i = 0; i <= WORD_LENGTH; i++)
+      upper[i] = static_cast<char>(std::toupper(static_cast<unsigned char>(answer[i])));
     snprintf(line, sizeof(line), tr(STR_WORDLE_LOST_FORMAT), upper);
   } else if (hasMessage) {
     snprintf(line, sizeof(line), "%s", I18N.get(message));
@@ -240,8 +241,8 @@ void WordleActivity::render(RenderLock&&) {
   if (over) {
     game_draw::drawHints(renderer, mappedInput, tr(STR_GAME_EXIT), tr(STR_GAME_NEW), "", "");
   } else {
-    game_draw::drawHints(renderer, mappedInput, typed > 0 ? tr(STR_WORDLE_ERASE) : tr(STR_GAME_EXIT),
-                         tr(STR_GAME_TYPE), "<", ">");
+    game_draw::drawHints(renderer, mappedInput, typed > 0 ? tr(STR_WORDLE_ERASE) : tr(STR_GAME_EXIT), tr(STR_GAME_TYPE),
+                         "<", ">");
   }
   renderer.displayBuffer(fullRefresh ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
   fullRefresh = false;

@@ -25,10 +25,10 @@ TEST(ReadingForecast, DaysToFinishCountsTodayAsDayZero) {
   // Four hours left at an hour a day: today, tomorrow, and two more days.
   EXPECT_EQ(daysToFinish(4 * 3600, 60), 3);
   EXPECT_EQ(daysToFinish(3600, 60), 0);
-  EXPECT_EQ(daysToFinish(3601, 60), 0);   // rounds to the minute first
+  EXPECT_EQ(daysToFinish(3601, 60), 0);  // rounds to the minute first
   EXPECT_EQ(daysToFinish(3660, 60), 1);
-  EXPECT_EQ(daysToFinish(20, 60), 0);     // under a minute left: today
-  EXPECT_EQ(daysToFinish(0, 60), -1);     // nothing left: no forecast
+  EXPECT_EQ(daysToFinish(20, 60), 0);  // under a minute left: today
+  EXPECT_EQ(daysToFinish(0, 60), -1);  // nothing left: no forecast
   EXPECT_EQ(daysToFinish(3600, 0), -1);
 }
 

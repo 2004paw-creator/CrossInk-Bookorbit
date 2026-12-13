@@ -30,13 +30,20 @@ const uint64_t SIDE_KEY = mix(0x30000);
 
 uint8_t castleMaskFor(uint8_t sq) {
   switch (sq) {
-    case 0x04: return CASTLE_WK | CASTLE_WQ;
-    case 0x07: return CASTLE_WK;
-    case 0x00: return CASTLE_WQ;
-    case 0x74: return CASTLE_BK | CASTLE_BQ;
-    case 0x77: return CASTLE_BK;
-    case 0x70: return CASTLE_BQ;
-    default: return 0;
+    case 0x04:
+      return CASTLE_WK | CASTLE_WQ;
+    case 0x07:
+      return CASTLE_WK;
+    case 0x00:
+      return CASTLE_WQ;
+    case 0x74:
+      return CASTLE_BK | CASTLE_BQ;
+    case 0x77:
+      return CASTLE_BK;
+    case 0x70:
+      return CASTLE_BQ;
+    default:
+      return 0;
   }
 }
 
@@ -248,7 +255,8 @@ int Position::generate(Move* out, bool capturesOnly) const {
           } else if (!capturesOnly) {
             addMove(out, n, f, static_cast<uint8_t>(one), 0);
             const int two = one + up;
-            if (rankOf(f) == startRank && board[two] == NONE) addMove(out, n, f, static_cast<uint8_t>(two), DOUBLE_PUSH);
+            if (rankOf(f) == startRank && board[two] == NONE)
+              addMove(out, n, f, static_cast<uint8_t>(two), DOUBLE_PUSH);
           }
         }
         for (int side : {-1, 1}) {
@@ -257,7 +265,8 @@ int Position::generate(Move* out, bool capturesOnly) const {
           const uint8_t target = board[to];
           if (target != NONE && colorOf(target) == them) {
             if (rankOf(static_cast<uint8_t>(to)) == lastRank) {
-              for (uint8_t promo : {QUEEN, ROOK, BISHOP, KNIGHT}) addMove(out, n, f, static_cast<uint8_t>(to), CAPTURE, promo);
+              for (uint8_t promo : {QUEEN, ROOK, BISHOP, KNIGHT})
+                addMove(out, n, f, static_cast<uint8_t>(to), CAPTURE, promo);
             } else {
               addMove(out, n, f, static_cast<uint8_t>(to), CAPTURE);
             }
@@ -367,7 +376,8 @@ bool Position::make(const Move& m, Undo& u) {
   if (typeOf(piece) == KING) king[us] = m.to;
   castle &= static_cast<uint8_t>(~(castleMaskFor(m.from) | castleMaskFor(m.to)));
   ep = (m.flags & DOUBLE_PUSH) ? static_cast<uint8_t>((m.from + m.to) / 2) : NO_SQUARE;
-  halfmove = (typeOf(piece) == PAWN || u.captured != NONE) ? 0 : static_cast<uint8_t>(halfmove < 255 ? halfmove + 1 : 255);
+  halfmove =
+      (typeOf(piece) == PAWN || u.captured != NONE) ? 0 : static_cast<uint8_t>(halfmove < 255 ? halfmove + 1 : 255);
   if (us == BLACK) fullmove++;
   side = us ^ 1;
   h ^= castleKey(castle) ^ epKey(ep);
@@ -451,11 +461,20 @@ bool Position::parseUci(const char* uci, Move& out) const {
   if (uci[1] < '1' || uci[1] > '8' || uci[3] < '1' || uci[3] > '8') return false;
   uint8_t promo = NONE;
   switch (uci[4]) {
-    case 'q': promo = QUEEN; break;
-    case 'r': promo = ROOK; break;
-    case 'b': promo = BISHOP; break;
-    case 'n': promo = KNIGHT; break;
-    default: break;
+    case 'q':
+      promo = QUEEN;
+      break;
+    case 'r':
+      promo = ROOK;
+      break;
+    case 'b':
+      promo = BISHOP;
+      break;
+    case 'n':
+      promo = KNIGHT;
+      break;
+    default:
+      break;
   }
   return findMove(square(uci[0] - 'a', uci[1] - '1'), square(uci[2] - 'a', uci[3] - '1'), promo, out);
 }

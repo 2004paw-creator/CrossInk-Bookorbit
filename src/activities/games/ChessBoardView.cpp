@@ -1,8 +1,7 @@
 #include "ChessBoardView.h"
 
-#include "MappedInputManager.h"
-
 #include "GameDraw.h"
+#include "MappedInputManager.h"
 #include "fontIds.h"
 #include "games/ChessPieces.h"
 
@@ -119,8 +118,8 @@ ChessBoardView::Input ChessBoardView::handleInput(MappedInputManager& input, Mov
     stage_ = stage_ == Stage::Promotion ? Stage::Target : Stage::Piece;
     return Input::Changed;
   }
-  const bool next = input.wasReleased(Button::Right) || input.wasReleased(Button::Down) ||
-                    input.wasReleased(Button::PageForward);
+  const bool next =
+      input.wasReleased(Button::Right) || input.wasReleased(Button::Down) || input.wasReleased(Button::PageForward);
   const bool previous =
       input.wasReleased(Button::Left) || input.wasReleased(Button::Up) || input.wasReleased(Button::PageBack);
   if (next || previous) {

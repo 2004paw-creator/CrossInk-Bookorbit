@@ -45,8 +45,7 @@ class Engine {
 
   // history: hashes of the game's earlier positions, oldest first (only the
   // last 100 or so matter). Returns a null move when there is no legal move.
-  Move think(const Position& position, const uint64_t* history, int historyCount, const SearchLimits& limits,
-             Rng& rng);
+  Move think(const Position& position, const uint64_t* history, int historyCount, const SearchLimits& limits, Rng& rng);
 
   int lastScore() const { return lastScore_; }  // from the mover's side, centipawns
   int lastDepth() const { return lastDepth_; }

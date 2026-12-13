@@ -82,7 +82,6 @@
 #include "ReaderUtils.h"
 #include "ReadingDailyMinutes.h"
 #include "ReadingPace.h"
-#include "util/ReadingForecast.h"
 #include "ReadingSessionStats.h"
 #include "RecentBooksStore.h"
 #include "SdCardFont.h"
@@ -101,6 +100,7 @@
 #include "clippings/ClippingTextMatcher.h"
 #include "clippings/ClippingsManager.h"
 #include "components/UITheme.h"
+#include "util/ReadingForecast.h"
 #if CROSSINK_APP_CAP_TOUCH
 #include "components/TouchHeaderBackButton.h"
 #endif
@@ -2910,8 +2910,7 @@ void EpubReaderActivity::onEnter() {
   // page instead of after a few (util/ReadingForecast.h).
   if (sessionStartPaceSampleCount == 0 || sessionStartPaceMillis == 0) {
     uint32_t devicePace = 0;
-    if (ReadingForecast::devicePaceMillis(globalStats.totalReadingSeconds, globalStats.totalPagesTurned,
-                                          devicePace)) {
+    if (ReadingForecast::devicePaceMillis(globalStats.totalReadingSeconds, globalStats.totalPagesTurned, devicePace)) {
       sessionStartPaceMillis = devicePace;
       sessionStartPaceSampleCount = ReadingForecast::DEVICE_PACE_WEIGHT;
       LOG_INF("ERS", "No book pace yet: starting from the device pace %lu ms/page",

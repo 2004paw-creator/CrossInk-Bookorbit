@@ -35,18 +35,30 @@ struct SaveHeader {
 };
 
 constexpr StrId THEME_NAMES[] = {
-    StrId::STR_PUZZLE_THEME_TACTIC,          StrId::STR_PUZZLE_THEME_MATE_IN_1,
-    StrId::STR_PUZZLE_THEME_MATE_IN_2,       StrId::STR_PUZZLE_THEME_MATE_IN_3,
-    StrId::STR_PUZZLE_THEME_MATE_IN_4,       StrId::STR_PUZZLE_THEME_MATE,
-    StrId::STR_PUZZLE_THEME_DOUBLE_CHECK,    StrId::STR_PUZZLE_THEME_FORK,
-    StrId::STR_PUZZLE_THEME_PIN,             StrId::STR_PUZZLE_THEME_SKEWER,
-    StrId::STR_PUZZLE_THEME_DISCOVERED_ATTACK, StrId::STR_PUZZLE_THEME_TRAPPED_PIECE,
-    StrId::STR_PUZZLE_THEME_HANGING_PIECE,   StrId::STR_PUZZLE_THEME_PROMOTION,
-    StrId::STR_PUZZLE_THEME_DEFLECTION,      StrId::STR_PUZZLE_THEME_ATTRACTION,
-    StrId::STR_PUZZLE_THEME_CLEARANCE,       StrId::STR_PUZZLE_THEME_INTERFERENCE,
-    StrId::STR_PUZZLE_THEME_XRAY,            StrId::STR_PUZZLE_THEME_REMOVE_DEFENDER,
-    StrId::STR_PUZZLE_THEME_QUIET_MOVE,      StrId::STR_PUZZLE_THEME_DEFENSIVE_MOVE,
-    StrId::STR_PUZZLE_THEME_SACRIFICE,       StrId::STR_PUZZLE_THEME_ENDGAME,
+    StrId::STR_PUZZLE_THEME_TACTIC,
+    StrId::STR_PUZZLE_THEME_MATE_IN_1,
+    StrId::STR_PUZZLE_THEME_MATE_IN_2,
+    StrId::STR_PUZZLE_THEME_MATE_IN_3,
+    StrId::STR_PUZZLE_THEME_MATE_IN_4,
+    StrId::STR_PUZZLE_THEME_MATE,
+    StrId::STR_PUZZLE_THEME_DOUBLE_CHECK,
+    StrId::STR_PUZZLE_THEME_FORK,
+    StrId::STR_PUZZLE_THEME_PIN,
+    StrId::STR_PUZZLE_THEME_SKEWER,
+    StrId::STR_PUZZLE_THEME_DISCOVERED_ATTACK,
+    StrId::STR_PUZZLE_THEME_TRAPPED_PIECE,
+    StrId::STR_PUZZLE_THEME_HANGING_PIECE,
+    StrId::STR_PUZZLE_THEME_PROMOTION,
+    StrId::STR_PUZZLE_THEME_DEFLECTION,
+    StrId::STR_PUZZLE_THEME_ATTRACTION,
+    StrId::STR_PUZZLE_THEME_CLEARANCE,
+    StrId::STR_PUZZLE_THEME_INTERFERENCE,
+    StrId::STR_PUZZLE_THEME_XRAY,
+    StrId::STR_PUZZLE_THEME_REMOVE_DEFENDER,
+    StrId::STR_PUZZLE_THEME_QUIET_MOVE,
+    StrId::STR_PUZZLE_THEME_DEFENSIVE_MOVE,
+    StrId::STR_PUZZLE_THEME_SACRIFICE,
+    StrId::STR_PUZZLE_THEME_ENDGAME,
 };
 static_assert(sizeof(THEME_NAMES) / sizeof(THEME_NAMES[0]) == puzzle_data::THEME_COUNT,
               "one hint string per puzzle theme");
@@ -55,12 +67,18 @@ int seenBytes() { return (puzzles::count() + 7) / 8; }
 
 const char* actionLabel(const int action) {
   switch (action) {
-    case 0: return tr(STR_PUZZLE_RETRY);
-    case 1: return tr(STR_PUZZLE_SOLUTION);
-    case 2: return tr(STR_PUZZLE_NEXT);
-    case 3: return tr(STR_PUZZLE_HINT);
-    case 4: return tr(STR_GAME_EXIT);
-    default: return tr(STR_CHESS_RESUME);
+    case 0:
+      return tr(STR_PUZZLE_RETRY);
+    case 1:
+      return tr(STR_PUZZLE_SOLUTION);
+    case 2:
+      return tr(STR_PUZZLE_NEXT);
+    case 3:
+      return tr(STR_PUZZLE_HINT);
+    case 4:
+      return tr(STR_GAME_EXIT);
+    default:
+      return tr(STR_CHESS_RESUME);
   }
 }
 
@@ -372,8 +390,7 @@ void ChessPuzzleActivity::render(RenderLock&&) {
   const Rect area = game_draw::contentArea(renderer, mappedInput);
 
   if (phase == Phase::Empty) {
-    renderer.drawCenteredText(UI_12_FONT_ID, area.y + area.height / 3, tr(STR_PUZZLE_NONE), true,
-                              EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_12_FONT_ID, area.y + area.height / 3, tr(STR_PUZZLE_NONE), true, EpdFontFamily::BOLD);
     game_draw::drawHints(renderer, mappedInput, tr(STR_GAME_EXIT), "", "", "");
     renderer.displayBuffer(HalDisplay::HALF_REFRESH);
     return;
@@ -442,8 +459,8 @@ void ChessPuzzleActivity::render(RenderLock&&) {
     }
     const int rowWidth = count == 1 ? area.width / 2 : area.width - 32;
     game_draw::drawActionRow(renderer, (area.width - rowWidth) / 2,
-                             area.y + area.height - game_draw::ACTION_ROW_HEIGHT - 6, rowWidth, labels, enabled,
-                             count, selectedAction);
+                             area.y + area.height - game_draw::ACTION_ROW_HEIGHT - 6, rowWidth, labels, enabled, count,
+                             selectedAction);
     game_draw::drawHints(renderer, mappedInput, tr(STR_GAME_EXIT), tr(STR_SELECT), count > 1 ? "<" : "",
                          count > 1 ? ">" : "");
   } else if (phase == Phase::Solving) {

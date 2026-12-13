@@ -9,11 +9,11 @@
 #include "games/GameRandom.h"
 
 namespace {
+using game_draw::CardSize;
 using games::blackjack::Action;
 using games::blackjack::Hand;
 using games::blackjack::Outcome;
 using games::blackjack::Phase;
-using game_draw::CardSize;
 
 constexpr Action ACTIONS[4] = {Action::Hit, Action::Stand, Action::Double, Action::Split};
 
@@ -146,8 +146,7 @@ void BlackjackActivity::render(RenderLock&&) {
     y += handHeight + 10;
     for (int i = 0; i < game.handCount; i++) {
       const Outcome outcome = game.phase == Phase::Settled ? game.outcome(i) : Outcome::None;
-      drawHand(game.hands[i], y, tr(STR_BJ_YOU), playing && game.handCount > 1 && i == game.active, false,
-               outcome);
+      drawHand(game.hands[i], y, tr(STR_BJ_YOU), playing && game.handCount > 1 && i == game.active, false, outcome);
       // The bet under the hand.
       char bet[24];
       snprintf(bet, sizeof(bet), tr(STR_BJ_BET_FORMAT), game.hands[i].bet);

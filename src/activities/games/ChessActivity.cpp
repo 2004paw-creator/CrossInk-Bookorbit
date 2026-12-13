@@ -46,10 +46,14 @@ const char* levelDescription(const int level) {
 
 const char* pieceName(const uint8_t type) {
   switch (type) {
-    case ROOK: return tr(STR_CHESS_ROOK);
-    case BISHOP: return tr(STR_CHESS_BISHOP);
-    case KNIGHT: return tr(STR_CHESS_KNIGHT);
-    default: return tr(STR_CHESS_QUEEN);
+    case ROOK:
+      return tr(STR_CHESS_ROOK);
+    case BISHOP:
+      return tr(STR_CHESS_BISHOP);
+    case KNIGHT:
+      return tr(STR_CHESS_KNIGHT);
+    default:
+      return tr(STR_CHESS_QUEEN);
   }
 }
 
@@ -112,8 +116,8 @@ bool ChessActivity::loadSaved() {
 void ChessActivity::save(const bool active) {
   auto buffer = makeUniqueNoThrow<char[]>(SAVE_BYTES);
   if (!buffer) return;
-  int used = std::snprintf(buffer.get(), SAVE_BYTES, "chess1 %d %d %d\n", level, humanColor == BLACK ? 1 : 0,
-                           active ? 1 : 0);
+  int used =
+      std::snprintf(buffer.get(), SAVE_BYTES, "chess1 %d %d %d\n", level, humanColor == BLACK ? 1 : 0, active ? 1 : 0);
   if (active && !game->toText(buffer.get() + used, SAVE_BYTES - used)) {
     LOG_ERR("CHESS", "Game too long to save");
     return;
@@ -184,8 +188,8 @@ void ChessActivity::afterMove() {
 }
 
 void ChessActivity::startEngine() {
-  if (!ChessWorker::instance().start(*engine, game->position(), game->history(), game->plies(),
-                                     limitsForLevel(level), (static_cast<uint64_t>(rng.next()) << 32) | rng.next())) {
+  if (!ChessWorker::instance().start(*engine, game->position(), game->history(), game->plies(), limitsForLevel(level),
+                                     (static_cast<uint64_t>(rng.next()) << 32) | rng.next())) {
     // Without the task the game can't go on; say so rather than hang.
     LOG_ERR("CHESS", "Engine did not start");
     thinking = false;
@@ -421,13 +425,20 @@ const char* ChessActivity::statusText(char* buf, const size_t size) const {
   if (screen == Screen::Over) {
     if (resigned) return tr(STR_CHESS_RESIGNED);
     switch (result) {
-      case Result::WhiteMates: return humanColor == WHITE ? tr(STR_CHESS_YOU_WIN) : tr(STR_CHESS_YOU_LOSE);
-      case Result::BlackMates: return humanColor == BLACK ? tr(STR_CHESS_YOU_WIN) : tr(STR_CHESS_YOU_LOSE);
-      case Result::Stalemate: return tr(STR_CHESS_STALEMATE);
-      case Result::FiftyMoves: return tr(STR_CHESS_FIFTY_MOVES);
-      case Result::Repetition: return tr(STR_CHESS_REPETITION);
-      case Result::NoMaterial: return tr(STR_CHESS_NO_MATERIAL);
-      default: return "";
+      case Result::WhiteMates:
+        return humanColor == WHITE ? tr(STR_CHESS_YOU_WIN) : tr(STR_CHESS_YOU_LOSE);
+      case Result::BlackMates:
+        return humanColor == BLACK ? tr(STR_CHESS_YOU_WIN) : tr(STR_CHESS_YOU_LOSE);
+      case Result::Stalemate:
+        return tr(STR_CHESS_STALEMATE);
+      case Result::FiftyMoves:
+        return tr(STR_CHESS_FIFTY_MOVES);
+      case Result::Repetition:
+        return tr(STR_CHESS_REPETITION);
+      case Result::NoMaterial:
+        return tr(STR_CHESS_NO_MATERIAL);
+      default:
+        return "";
     }
   }
   if (thinking) return tr(STR_CHESS_THINKING);
@@ -566,12 +577,24 @@ void ChessActivity::renderMenu() {
     if (on) renderer.fillRoundedRect(x + 10, ry, width - 20, rowHeight - 6, 6, Color::Black);
     const char* label = "";
     switch (items[i]) {
-      case MenuItem::Resume: label = tr(STR_CHESS_RESUME); break;
-      case MenuItem::TakeBack: label = tr(STR_CHESS_TAKE_BACK); break;
-      case MenuItem::Flip: label = tr(STR_CHESS_FLIP); break;
-      case MenuItem::Resign: label = tr(STR_CHESS_RESIGN); break;
-      case MenuItem::NewGame: label = tr(STR_CHESS_NEW_GAME); break;
-      case MenuItem::Exit: label = tr(STR_GAME_EXIT); break;
+      case MenuItem::Resume:
+        label = tr(STR_CHESS_RESUME);
+        break;
+      case MenuItem::TakeBack:
+        label = tr(STR_CHESS_TAKE_BACK);
+        break;
+      case MenuItem::Flip:
+        label = tr(STR_CHESS_FLIP);
+        break;
+      case MenuItem::Resign:
+        label = tr(STR_CHESS_RESIGN);
+        break;
+      case MenuItem::NewGame:
+        label = tr(STR_CHESS_NEW_GAME);
+        break;
+      case MenuItem::Exit:
+        label = tr(STR_GAME_EXIT);
+        break;
     }
     const int textY = ry + (rowHeight - 6 - renderer.getLineHeight(UI_12_FONT_ID)) / 2;
     renderer.drawText(UI_12_FONT_ID, x + 26, textY, label, !on, EpdFontFamily::BOLD);

@@ -7,9 +7,8 @@ ChessWorker& ChessWorker::instance() {
   return worker;
 }
 
-bool ChessWorker::start(games::chess::Engine& engine, const games::chess::Position& position,
-                        const uint64_t* history, const int historyCount, const games::chess::SearchLimits& limits,
-                        const uint64_t seed) {
+bool ChessWorker::start(games::chess::Engine& engine, const games::chess::Position& position, const uint64_t* history,
+                        const int historyCount, const games::chess::SearchLimits& limits, const uint64_t seed) {
   if (busy()) {
     LOG_ERR("CHESS", "Engine is already thinking");
     return false;

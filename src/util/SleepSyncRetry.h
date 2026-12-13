@@ -71,7 +71,9 @@ inline uint32_t packConfig(const Config& c) {
          (static_cast<uint32_t>(c.utcOffsetQ) << 24);
 }
 
-inline uint16_t intervalMinutes(const State& s) { return static_cast<uint16_t>((s.config & 0xFF) * MIN_INTERVAL_MINUTES); }
+inline uint16_t intervalMinutes(const State& s) {
+  return static_cast<uint16_t>((s.config & 0xFF) * MIN_INTERVAL_MINUTES);
+}
 inline uint8_t fromHour(const State& s) { return static_cast<uint8_t>((s.config >> 8) & 0xFF); }
 inline uint8_t untilHour(const State& s) { return static_cast<uint8_t>((s.config >> 16) & 0xFF); }
 inline uint8_t utcOffsetQ(const State& s) { return static_cast<uint8_t>(s.config >> 24); }

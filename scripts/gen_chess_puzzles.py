@@ -127,13 +127,14 @@ def main():
         f"constexpr int MAX_MOVES = {MAX_MOVES};",
         f"constexpr int COUNT = {len(records)};",
         "",
+        "// clang-format off",
         f"static const uint8_t RECORDS[{max(1, len(records))} * RECORD_BYTES] = {{",
     ]
     for _, rec in records:
         lines.append("  " + ",".join(str(b) for b in rec) + ",")
     if not records:
         lines.append("  " + ",".join("0" for _ in range(RECORD)) + ",")
-    lines += ["};", "", "}  // namespace games::chess::puzzle_data", ""]
+    lines += ["};", "// clang-format on", "", "}  // namespace games::chess::puzzle_data", ""]
     with open(dst, "w") as f:
         f.write("\n".join(lines))
     print(f"{len(records)} puzzles, {len(records) * RECORD} bytes, ratings "

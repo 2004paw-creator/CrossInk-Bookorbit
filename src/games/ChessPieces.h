@@ -14,6 +14,7 @@ constexpr int SIZE = 48;
 constexpr int BYTES = SIZE * SIZE / 8;
 
 // Index: [color 0 white / 1 black][type 1..6 - 1][0 paper / 1 ink]
+// clang-format off
 static const uint8_t PIECES[2][6][2][BYTES] = {
   {
     {  // white P
@@ -68,5 +69,6 @@ static const uint8_t PIECES[2][6][2][BYTES] = {
     },
   },
 };
+// clang-format on
 
 }  // namespace games::chess::sprites

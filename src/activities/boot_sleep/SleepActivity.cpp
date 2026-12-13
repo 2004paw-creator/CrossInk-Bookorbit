@@ -127,12 +127,13 @@ void drawSleepStatus(GfxRenderer& renderer) {
   const auto build = [&](const bool compact) {
     char daysText[32] = {};
     if (days == 0) {
-      snprintf(daysText, sizeof(daysText), "%s", compact ? tr(STR_BATTERY_UNDER_A_DAY_SHORT) : tr(STR_BATTERY_UNDER_A_DAY));
+      snprintf(daysText, sizeof(daysText), "%s",
+               compact ? tr(STR_BATTERY_UNDER_A_DAY_SHORT) : tr(STR_BATTERY_UNDER_A_DAY));
     } else if (days == 1) {
       snprintf(daysText, sizeof(daysText), "%s", compact ? tr(STR_BATTERY_ONE_DAY_SHORT) : tr(STR_BATTERY_ONE_DAY));
     } else if (days > 1) {
-      snprintf(daysText, sizeof(daysText), compact ? tr(STR_BATTERY_DAYS_SHORT_FORMAT) : tr(STR_BATTERY_DAYS_LEFT_FORMAT),
-               days);
+      snprintf(daysText, sizeof(daysText),
+               compact ? tr(STR_BATTERY_DAYS_SHORT_FORMAT) : tr(STR_BATTERY_DAYS_LEFT_FORMAT), days);
     }
     char batteryText[48] = {};
     // When low, the "Charge me" box already shows the percentage.

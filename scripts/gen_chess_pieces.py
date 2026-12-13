@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+"""Renders the chess piece sprites: python3 scripts/gen_chess_pieces.py src/games/ChessPieces.h [preview.png]"""
 import sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 S=48
@@ -42,7 +44,8 @@ for row,(c,shade) in enumerate([('w',255),('w',160),('b',255),('b',160)]):
         tile=sq.copy()
         tile.paste(255,(4,4),paper); tile.paste(0,(4,4),ink)
         prev.paste(tile,(x,y))
-prev=prev.resize((prev.width*2,prev.height*2),Image.NEAREST); prev.save('sprites/preview.png')
+if len(sys.argv) > 2:  # optional preview image
+    prev.resize((prev.width*2,prev.height*2),Image.NEAREST).save(sys.argv[2])
 # emit header
 def bits(im):
     px=im.load(); out=[]
@@ -53,7 +56,7 @@ def bits(im):
                 if px[xb+k,y]: v|=0x80>>k
             out.append(v)
     return out
-lines=['#pragma once','','// Chess piece bitmaps, 48x48, 1 bit per pixel, MSB first, rows top to bottom.','// Rendered from the chess symbols in DejaVu Sans (Bitstream Vera licence,','// free to modify and redistribute) by scripts/gen_chess_pieces.py.','// For each piece: paper = pixels drawn white (silhouette plus a 1 px halo),','// ink = pixels drawn black.','','#include <cstdint>','','namespace games::chess::sprites {','','constexpr int SIZE = 48;','constexpr int BYTES = SIZE * SIZE / 8;','','// Index: [color 0 white / 1 black][type 1..6 - 1][0 paper / 1 ink]','static const uint8_t PIECES[2][6][2][BYTES] = {']
+lines=['#pragma once','','// Chess piece bitmaps, 48x48, 1 bit per pixel, MSB first, rows top to bottom.','// Rendered from the chess symbols in DejaVu Sans (Bitstream Vera licence,','// free to modify and redistribute) by scripts/gen_chess_pieces.py.','// For each piece: paper = pixels drawn white (silhouette plus a 1 px halo),','// ink = pixels drawn black.','','#include <cstdint>','','namespace games::chess::sprites {','','constexpr int SIZE = 48;','constexpr int BYTES = SIZE * SIZE / 8;','','// Index: [color 0 white / 1 black][type 1..6 - 1][0 paper / 1 ink]','// clang-format off','static const uint8_t PIECES[2][6][2][BYTES] = {']
 for c in 'wb':
     lines.append('  {')
     for t in 'PNBRQK':
@@ -63,5 +66,5 @@ for c in 'wb':
             b=bits(pl); lines.append('      {'+','.join('0x%02x'%v for v in b)+'},')
         lines.append('    },')
     lines.append('  },')
-lines+=['};','','}  // namespace games::chess::sprites','']
+lines+=['};','// clang-format on','','}  // namespace games::chess::sprites','']
 open(sys.argv[1],'w').write('\n'.join(lines))

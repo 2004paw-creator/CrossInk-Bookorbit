@@ -30,8 +30,8 @@ void drawCard(const GfxRenderer& renderer, int x, int y, CardSize size, games::C
 
 // A row of buttons across [x, x + width): the selected one filled black. Disabled
 // labels (nullptr entries are skipped) are drawn in outline grey.
-void drawActionRow(const GfxRenderer& renderer, int x, int y, int width, const char* const* labels,
-                   const bool* enabled, int count, int selected);
+void drawActionRow(const GfxRenderer& renderer, int x, int y, int width, const char* const* labels, const bool* enabled,
+                   int count, int selected);
 constexpr int ACTION_ROW_HEIGHT = 46;
 
 void fillCircle(const GfxRenderer& renderer, int cx, int cy, int r, bool black = true);

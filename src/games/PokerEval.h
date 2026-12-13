@@ -75,11 +75,15 @@ inline uint32_t evaluate(const Card* cards, const int count) {
     if (n == 4 && !quads) {
       quads = rank;
     } else if (n == 3) {
-      if (!tripsHigh) tripsHigh = rank;
-      else if (!tripsLow) tripsLow = rank;
+      if (!tripsHigh)
+        tripsHigh = rank;
+      else if (!tripsLow)
+        tripsLow = rank;
     } else if (n == 2) {
-      if (!pairHigh) pairHigh = rank;
-      else if (!pairLow) pairLow = rank;
+      if (!pairHigh)
+        pairHigh = rank;
+      else if (!pairLow)
+        pairLow = rank;
     }
   }
 

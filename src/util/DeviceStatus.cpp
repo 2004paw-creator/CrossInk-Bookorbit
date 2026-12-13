@@ -73,7 +73,8 @@ void formatWhen(const uint32_t epoch, char* out, const size_t size) {
   } else {
     snprintf(clock, sizeof(clock), "%02u:%02u", when.hour, when.minute);
   }
-  const int daysAgo = static_cast<int>(readingStatsDayIndex(now.date)) - static_cast<int>(readingStatsDayIndex(when.date));
+  const int daysAgo =
+      static_cast<int>(readingStatsDayIndex(now.date)) - static_cast<int>(readingStatsDayIndex(when.date));
   if (daysAgo <= 0) {
     snprintf(out, size, "%s", clock);
   } else if (daysAgo == 1) {

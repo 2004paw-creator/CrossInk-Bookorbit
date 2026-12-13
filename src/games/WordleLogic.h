@@ -43,8 +43,10 @@ inline bool inList(const char* word, const char* packed, const uint16_t count) {
     const int mid = (low + high) / 2;
     const int cmp = std::strncmp(word, packed + mid * WORD_LENGTH, WORD_LENGTH);
     if (cmp == 0) return true;
-    if (cmp < 0) high = mid - 1;
-    else low = mid + 1;
+    if (cmp < 0)
+      high = mid - 1;
+    else
+      low = mid + 1;
   }
   return false;
 }

@@ -144,8 +144,8 @@ void drawCard(const GfxRenderer& renderer, const int x, const int y, const CardS
   drawSuit(renderer, card.suit, x + w / 2, y + h - suitSize / 2 - (size == CardSize::Small ? 6 : 12), suitSize);
 }
 
-void drawActionRow(const GfxRenderer& renderer, const int x, const int y, const int width,
-                   const char* const* labels, const bool* enabled, const int count, const int selected) {
+void drawActionRow(const GfxRenderer& renderer, const int x, const int y, const int width, const char* const* labels,
+                   const bool* enabled, const int count, const int selected) {
   if (count <= 0) return;
   const int gap = 8;
   const int buttonWidth = (width - gap * (count - 1)) / count;

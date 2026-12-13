@@ -106,14 +106,42 @@ int scoreFromTable(int score, int ply) {
 SearchLimits limitsForLevel(int level) {
   SearchLimits l;
   switch (level <= MIN_LEVEL ? MIN_LEVEL : (level >= MAX_LEVEL ? MAX_LEVEL : level)) {
-    case 1: l.maxDepth = 1; l.noise = 260; break;
-    case 2: l.maxDepth = 1; l.noise = 120; break;
-    case 3: l.maxDepth = 2; l.noise = 70; break;
-    case 4: l.maxDepth = 3; l.noise = 35; break;
-    case 5: l.maxDepth = 4; l.noise = 15; l.maxMillis = 4000; break;
-    case 6: l.maxDepth = 5; l.maxNodes = 120000; l.maxMillis = 4000; break;
-    case 7: l.maxDepth = 7; l.maxNodes = 400000; l.maxMillis = 6000; break;
-    default: l.maxDepth = 32; l.maxNodes = 1500000; l.maxMillis = 9000; break;
+    case 1:
+      l.maxDepth = 1;
+      l.noise = 260;
+      break;
+    case 2:
+      l.maxDepth = 1;
+      l.noise = 120;
+      break;
+    case 3:
+      l.maxDepth = 2;
+      l.noise = 70;
+      break;
+    case 4:
+      l.maxDepth = 3;
+      l.noise = 35;
+      break;
+    case 5:
+      l.maxDepth = 4;
+      l.noise = 15;
+      l.maxMillis = 4000;
+      break;
+    case 6:
+      l.maxDepth = 5;
+      l.maxNodes = 120000;
+      l.maxMillis = 4000;
+      break;
+    case 7:
+      l.maxDepth = 7;
+      l.maxNodes = 400000;
+      l.maxMillis = 6000;
+      break;
+    default:
+      l.maxDepth = 32;
+      l.maxNodes = 1500000;
+      l.maxMillis = 9000;
+      break;
   }
   return l;
 }
@@ -158,18 +186,25 @@ int Engine::evaluate(const Position& p) {
         end[color] += advance * advance * 4;  // pushing pawns matters more as pieces come off
         break;
       }
-      case KNIGHT: both += PST_KNIGHT[idx]; break;
+      case KNIGHT:
+        both += PST_KNIGHT[idx];
+        break;
       case BISHOP:
         both += PST_BISHOP[idx];
         bishops[color]++;
         break;
-      case ROOK: both += PST_ROOK[idx]; break;
-      case QUEEN: both += PST_QUEEN[idx]; break;
+      case ROOK:
+        both += PST_ROOK[idx];
+        break;
+      case QUEEN:
+        both += PST_QUEEN[idx];
+        break;
       case KING:
         mid[color] += PST_KING_MID[idx];
         end[color] += PST_KING_END[idx];
         break;
-      default: break;
+      default:
+        break;
     }
     mid[color] += both;
     end[color] += both;
@@ -191,10 +226,14 @@ int Engine::evaluate(const Position& p) {
     const int other = c ^ 1;
     if (pawns[other] == 0 && material[c] - material[other] >= 400) {
       const uint8_t loser = p.king[other], winner = p.king[c];
-      const int distance = (fileOf(loser) > fileOf(winner) ? fileOf(loser) - fileOf(winner) : fileOf(winner) - fileOf(loser)) +
-                           (rankOf(loser) > rankOf(winner) ? rankOf(loser) - rankOf(winner) : rankOf(winner) - rankOf(loser));
+      const int distance =
+          (fileOf(loser) > fileOf(winner) ? fileOf(loser) - fileOf(winner) : fileOf(winner) - fileOf(loser)) +
+          (rankOf(loser) > rankOf(winner) ? rankOf(loser) - rankOf(winner) : rankOf(winner) - rankOf(loser));
       const int bonus = centerDistance(loser) * 12 + (14 - distance) * 5;
-      if (c == WHITE) white += bonus; else black += bonus;
+      if (c == WHITE)
+        white += bonus;
+      else
+        black += bonus;
     }
   }
   const int score = white - black + (p.side == WHITE ? 10 : -10);

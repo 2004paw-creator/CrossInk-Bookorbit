@@ -1,7 +1,8 @@
-#include "util/DeviceStatus.h"
 #include "BookOrbitSyncActivity.h"
 
 #include <GfxRenderer.h>
+
+#include "util/DeviceStatus.h"
 
 #ifdef SIMULATOR
 #include <cstdlib>
@@ -339,8 +340,8 @@ void BookOrbitSyncActivity::runSleepSync() {
   bool advanced = true;
   if (!reachedServer) {
     const BookOrbitSmartSync::Marker lastSync = BookOrbitSyncMarkerFile::read(BookContentId::bookStateDir(epubPath));
-    advanced = !lastSync.hasPosition() || lastSync.spineIndex != currentSpineIndex ||
-               lastSync.pageNumber != currentPage;
+    advanced =
+        !lastSync.hasPosition() || lastSync.spineIndex != currentSpineIndex || lastSync.pageNumber != currentPage;
   }
   noteSleepSyncOutcome(reachedServer, advanced);
   // The sleep screen's status line: a failure only counts when there was progress to send.

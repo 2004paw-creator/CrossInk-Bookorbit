@@ -30,8 +30,8 @@ struct Seat {
   Style style = Style::Human;
   int chips = START_CHIPS;
   Card hole[2];
-  int streetBet = 0;   // put in on this street
-  int handBet = 0;     // put in this hand, all streets
+  int streetBet = 0;  // put in on this street
+  int handBet = 0;    // put in this hand, all streets
   bool folded = false;
   bool allIn = false;
   bool out = false;    // no chips left, sits out the session
@@ -456,8 +456,10 @@ class Engine {
         full[0] = pool[drawn++];
         full[1] = pool[drawn++];
         const uint32_t theirs = poker::evaluate(full, 7);
-        if (theirs > mine) lost = true;
-        else if (theirs == mine) ties++;
+        if (theirs > mine)
+          lost = true;
+        else if (theirs == mine)
+          ties++;
       }
       if (!lost) wins += 1.0f / static_cast<float>(ties + 1);
     }

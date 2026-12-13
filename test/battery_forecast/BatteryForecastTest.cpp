@@ -22,8 +22,8 @@ TEST(BatteryForecast, NeedsADayAndAFewPercent) {
 TEST(BatteryForecast, ChargeStartsANewSegmentButKeepsTheOldRate) {
   History h;
   addSample(h, T0, 100, false);
-  addSample(h, T0 + 4 * DAY, 60, false);  // 10%/day
-  addSample(h, T0 + 4 * DAY + HOUR, 70, true);   // plugged in
+  addSample(h, T0 + 4 * DAY, 60, false);              // 10%/day
+  addSample(h, T0 + 4 * DAY + HOUR, 70, true);        // plugged in
   addSample(h, T0 + 4 * DAY + 3 * HOUR, 100, false);  // off the charger
   addSample(h, T0 + 4 * DAY + 9 * HOUR, 99, false);
   // The new segment is too short, so the old rate answers.

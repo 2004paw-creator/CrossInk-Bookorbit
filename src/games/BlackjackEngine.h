@@ -222,9 +222,12 @@ class Engine {
         result = Outcome::Lose;
       }
       int paid = 0;
-      if (result == Outcome::Blackjack) paid = bet + bet * 3 / 2;
-      else if (result == Outcome::Win) paid = 2 * bet;
-      else if (result == Outcome::Push) paid = bet;
+      if (result == Outcome::Blackjack)
+        paid = bet + bet * 3 / 2;
+      else if (result == Outcome::Win)
+        paid = 2 * bet;
+      else if (result == Outcome::Push)
+        paid = bet;
       chips += paid;
       net += paid - bet;
       outcomes[i] = result;
