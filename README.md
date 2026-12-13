@@ -1,8 +1,71 @@
-> **This is a personal fork of [CrossInk](https://github.com/uxjulia/CrossInk)** that adds [BookOrbit](https://github.com/bookorbit/bookorbit) integration — two-way sync of reading progress, highlights and bookmarks, and a catalog browser for downloading books straight from your own server — plus a working clock on hardware that has no clock chip.
+> **This is Paw's fork of [CrossInk-Bookorbit](https://github.com/agosez/CrossInk-Bookorbit)**, itself a fork of [CrossInk](https://github.com/uxjulia/CrossInk) that adds [BookOrbit](https://github.com/bookorbit/bookorbit) integration. It is built for the **Xteink X4 Classic** and adds background sync retries, reading forecasts, a sleep-screen status line and games. Everything from CrossInk-Bookorbit is kept, and its README follows below.
 
-Everything else — fonts, themes, reader features, reading stats, controls, the web server — comes from CrossInk unchanged, with one exception: KOReader Sync is removed to make room (see below). See the [upstream README](https://github.com/uxjulia/CrossInk#readme) for those, and the [docs](./docs/) folder in this repository for the detailed guides.
+Releases from this fork are built for the **Xteink X4 Classic only**, by GitHub Actions on every push to `main`. A reader running this firmware installs them over Wi-Fi from **Settings → System → Check for Updates**.
 
-**Note**: this fork publishes releases for the Xteink X3, X4, X4 Pro and X4 Classic, the Seeed reTerminal Sticky, the BOOX Picco and the EEGO Reader A4.
+---
+
+## Paw's additions
+
+### Sync that keeps trying (ESP32-S3 boards)
+
+- **Retry a failed Sync on Sleep.** If the reader couldn't reach the BookOrbit server when it went to sleep (for example on eduroam, which it can't join), it wakes on a timer and tries again. Settings live in **Settings → System → Device**:
+  - **Retry Sleep Sync**: on or off.
+  - **Retry Every (min)**: the interval.
+  - **Retry From (hour)** and **Retry Until (hour)**: the hours of the day to try in, e.g. 15–20 when you are usually home.
+  - **Retry Attempts**: the most tries after one failed sync.
+- **It only retries when there is something to send.** The book must have moved on since its last successful sync, the battery must be above 15%, and Sync on Sleep must be on.
+- **Each retry is a silent wake.** The reader goes back to sleep as soon as the try is done, and only the sleep screen's status line changes.
+
+### Sleep screen status line
+
+![The sleep screen status line on the Dashboard, logo and Minimal sleep screens](docs/images/paw/sleep-status-preview.png)
+
+- **When it last synced.** The line shows "Synced 17:42", or "Not synced since yesterday 08:10" when a sync with new progress failed. It is redrawn after every background sync, so it shows the latest attempt.
+- **Battery and days left.** The days-left estimate comes from how fast the battery has really been going down since the last charge.
+- **Charge me.** Below 15% a black box is added, so you notice before you leave the house.
+- **Settings.** Turn it on or off in **Settings → Display → Sleep → Sync & Battery Line**. The days left is also available as a reader status bar item, **Battery (days left)**.
+
+### Reading forecasts
+
+- **Time left from your first page.** A book you haven't read on the device yet starts from your device-wide reading pace, instead of showing nothing until it has its own.
+- **"Done" date in the status bar.** The **Finish Date** item shows when you will finish the book at your recent daily reading time: "done today", "done tomorrow", "done Thu" or "done 19 Dec".
+
+### Games
+
+![The Games menu, Wordle, a Texas Hold'em hand and Blackjack](docs/images/paw/games-preview.png)
+
+![Chess against the computer, the game menu, and two chess puzzles](docs/images/paw/chess-preview.png)
+
+On the Home menu under **Games**. None of them use Wi-Fi.
+
+- **Wordle.** Unlimited English games, with 1,556 common answers and the 8,636-word ENABLE list for guesses. You type on an on-screen keyboard, and ruled-out letters fade.
+- **Chess.** Play the computer at eight levels, from beginner to strong club player, as White, Black or a random side.
+  - Pick a piece and then its square with the buttons.
+  - Take back a move, flip the board or resign from the menu.
+  - Games are saved after every move.
+- **Chess Puzzles.** 2,400 puzzles from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0), rated 500 to 2,700.
+  - They are matched to a puzzle rating that rises and falls with your results.
+  - The menu has hints, the solution and skip.
+- **Texas Hold'em.** No-limit poker against three bots with different styles (tight, aggressive and loose). Blinds double every ten hands.
+- **Blackjack.** Six decks, the dealer stands on soft 17, blackjack pays 3 to 2, and you can double and split once.
+
+The card, chess and word logic lives in `src/games/` with unit tests in `test/games/`. The chess engine is a 0x88 alpha-beta searcher checked against the standard perft counts. It runs on its own FreeRTOS task, so the screen stays responsive while it thinks.
+
+### Diagnostics
+
+- **Battery log.** The X4 Classic build writes `/battery_log.csv` on the SD card: one line per boot, sleep and wake, with the battery level and what woke the reader. It is there to check what the sync retries cost in battery.
+
+### Building and previewing
+
+- **Building.** `pio run -e x4-classic` builds the firmware. `pio run -e x4-classic-simulator -t run_simulator` runs it on a computer; see [docs/simulator.md](./docs/simulator.md) and `platformio.local.example.ini`.
+- **Releases.** `.github/workflows/paw-release.yml` builds and publishes a release on every push to `main`. Versions look like `2.0.0+bookorbit.2003`.
+- **Changes.** All of this fork's changes are listed in [CHANGELOG.md](./CHANGELOG.md).
+
+---
+
+# CrossInk-Bookorbit
+
+Everything from CrossInk-Bookorbit is described below. In its words: this fork of CrossInk adds BookOrbit integration (two-way sync of reading progress, highlights and bookmarks, and a catalog browser for downloading books straight from your own server), plus a working clock on hardware that has no clock chip. Everything else (fonts, themes, reader features, reading stats, controls, the web server) comes from CrossInk unchanged, except that KOReader Sync is removed to make room. See the [upstream README](https://github.com/uxjulia/CrossInk#readme) for those features.
 
 ---
 
