@@ -5,7 +5,7 @@ records only its own additions. Each release states the CrossInk version it is b
 on; for everything inherited from upstream, see the
 [CrossInk changelog](https://github.com/uxjulia/CrossInk/blob/main/CHANGELOG.md).
 
-## [Unreleased] - Paw's fork
+## [Unreleased] - my fork
 
 Based on CrossInk v2.0.0, on top of v2.0.0+bookorbit.2.
 
@@ -25,7 +25,7 @@ Based on CrossInk v2.0.0, on top of v2.0.0+bookorbit.2.
 
 - **Time Left** in a book with no reading pace of its own starts from this device's average pace across all books instead of waiting for three page turns. The book's own pace takes over within ten pages. The BookOrbit Home's **Current book** and **Finish by** tiles show it too, once the book has been opened. The book estimate still waits for the first chapter's first pages to be laid out.
 - The X3/X4 (ESP32-C3) build leaves the **Games** out: with them it no longer fit its app partition. The X4 Classic keeps them.
-- The README is short now; the full descriptions moved to `docs/paw-additions.md` and `docs/bookorbit-guide.md`.
+- The README is short now; the full descriptions moved to `docs/my-additions.md` and `docs/bookorbit-guide.md`.
 - **Check for Updates** reads this fork's releases (2004paw-creator/CrossInk-Bookorbit).
 
 ## [v2.0.0+bookorbit.2] - 2026-12-01

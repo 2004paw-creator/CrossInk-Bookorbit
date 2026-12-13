@@ -1,12 +1,12 @@
 # CrossInk-Bookorbit for the Xteink X4 Classic
 
-Paw's fork of [CrossInk-Bookorbit](https://github.com/agosez/CrossInk-Bookorbit), the e-reader firmware that syncs with a self-hosted [BookOrbit](https://github.com/bookorbit/bookorbit) library. It keeps everything from CrossInk-Bookorbit and adds sync that copes with patchy Wi-Fi, a more useful sleep screen, reading forecasts and games.
+This is my fork of [CrossInk-Bookorbit](https://github.com/agosez/CrossInk-Bookorbit), the e-reader firmware that syncs with a self-hosted [BookOrbit](https://github.com/bookorbit/bookorbit) library. I built it for my own Xteink X4 Classic. It keeps everything from CrossInk-Bookorbit and adds sync that copes with patchy Wi-Fi, a more useful sleep screen, reading forecasts and games.
 
 ![The sleep screen status line over a painting, over the book's cover, and with the Charge me box at low battery](docs/images/paw/sleep-status-preview.png)
 
 _Simulator screenshots. Paintings by Vermeer and Bruegel (public domain); cover from Standard Ebooks (CC0)._
 
-## What it adds
+## What I added
 
 - **Sync that keeps trying.** If Sync on Sleep can't reach your server (say you read on Wi-Fi the reader can't join), the reader wakes on a timer later and tries again, within hours you choose.
 - **Sync on Wake.** Waking the reader syncs the book first, so it opens where you left off on another device.
@@ -16,7 +16,7 @@ _Simulator screenshots. Paintings by Vermeer and Bruegel (public domain); cover 
 
 ![The Games menu, Wordle, a Texas Hold'em hand and Blackjack](docs/images/paw/games-preview.png)
 
-Settings, details and how each feature works are in [Paw's additions](docs/paw-additions.md).
+Settings, details and how each feature works are in [What I added](docs/my-additions.md).
 
 ## Install
 
@@ -26,11 +26,11 @@ Settings, details and how each feature works are in [Paw's additions](docs/paw-a
 
 After that, **Settings → System → Check for Updates** installs new releases over Wi-Fi. Every push to `main` builds one. Other ways to install, and how to go back to the original firmware, are in [Installation](docs/installation.md).
 
-Releases are built for the **X4 Classic only**. The X3/X4 build leaves the games out, as they don't fit on those readers.
+I build releases for the **X4 Classic only**, as it's the reader I have. The X3/X4 build leaves the games out, as they don't fit on those readers.
 
 ## More
 
-- [Paw's additions](docs/paw-additions.md): this fork's features in full, and how to build and preview it
+- [What I added](docs/my-additions.md): my additions in full, and how I build and preview them
 - [CrossInk-Bookorbit guide](docs/bookorbit-guide.md): BookOrbit setup, progress, highlight and bookmark sync, the catalog and the clock
 - [BookOrbit Home](docs/bookorbit-home.md), [User Guide](docs/user-guide.md) and [Reader Features](docs/reader-features.md)
 - [Changelog](CHANGELOG.md)

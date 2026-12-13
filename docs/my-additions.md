@@ -1,6 +1,6 @@
-# Paw's additions, in detail
+# What I added, in detail
 
-The full description of what this fork adds on top of [CrossInk-Bookorbit](https://github.com/agosez/CrossInk-Bookorbit). The [README](../README.md) has the short version.
+The full description of what I added on top of [CrossInk-Bookorbit](https://github.com/agosez/CrossInk-Bookorbit). The [README](../README.md) has the short version.
 
 ## Sync that keeps trying (ESP32-S3 boards)
 
@@ -64,4 +64,4 @@ The card, chess and word logic lives in `src/games/` with unit tests in `test/ga
 
 - **Building.** `pio run -e x4-classic` builds the firmware. `pio run -e x4-classic-simulator -t run_simulator` runs it on a computer; see [docs/simulator.md](./simulator.md) and `platformio.local.example.ini`.
 - **Releases.** `.github/workflows/paw-release.yml` builds and publishes a release on every push to `main`. Versions look like `2.0.0+bookorbit.2003`.
-- **Changes.** All of this fork's changes are listed in [CHANGELOG.md](../CHANGELOG.md).
+- **Changes.** I list all my changes in [CHANGELOG.md](../CHANGELOG.md).

@@ -1,6 +1,6 @@
 # CrossInk-Bookorbit guide
 
-This is agosez's CrossInk-Bookorbit README, kept here in full. This fork's own additions are in [Paw's additions](./paw-additions.md).
+This is agosez's CrossInk-Bookorbit README, kept here in full. My own additions are in [What I added](./my-additions.md).
 
 Everything from CrossInk-Bookorbit is described below. In its words: this fork of CrossInk adds BookOrbit integration (two-way sync of reading progress, highlights and bookmarks, and a catalog browser for downloading books straight from your own server), plus a working clock on hardware that has no clock chip. Everything else (fonts, themes, reader features, reading stats, controls, the web server) comes from CrossInk unchanged, except that KOReader Sync is removed to make room. See the [upstream README](https://github.com/uxjulia/CrossInk#readme) for those features.
 
