@@ -696,9 +696,10 @@ bool startGlobalBookOrbitSync(const bool networkBootReady, const uint32_t payloa
                                         ? static_cast<uint8_t>(orientationBits - 1)
                                         : CrossPointSettings::ORIENTATION_COUNT;
 
+  const bool wakeSync = (payload & BOOKORBIT_SYNC_PAYLOAD_WAKE) != 0;
   auto syncActivity = makeUniqueNoThrow<BookOrbitSyncActivity>(
       renderer, mappedInputManager, epubPath, spineIndex, pageNumber, totalPagesInSpine, std::move(localKoPos),
-      std::move(localChapterName), paragraphIndex, networkBootReady, readerOrientation, sleepSync);
+      std::move(localChapterName), paragraphIndex, networkBootReady, readerOrientation, sleepSync, wakeSync);
   if (!syncActivity) {
     LOG_ERR("MAIN", "OOM: BookOrbit sync activity (free=%u maxAlloc=%u)", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
     return false;
@@ -1565,6 +1566,30 @@ static bool shouldSyncBookOrbitBeforeSleep() {
   return true;
 }
 
+// Sync on Wake skips a wake this soon after the last sync attempt: a reader picked up
+// minutes after it slept (and synced) has nothing new to fetch, and a failed attempt
+// would only cost the same Wi-Fi wait again.
+constexpr long WAKE_SYNC_COOLDOWN_SECONDS = 10 * 60;
+
+// A power-button wake about to resume the open book: sync it first (Sync on Wake).
+static bool shouldSyncBookOrbitOnWake() {
+  if (!BOOKORBIT_STORE.getSyncOnWake() || !BOOKORBIT_STORE.hasCredentials()) return false;
+  const std::string& bookPath = APP_STATE.openEpubPath;
+  if (bookPath.empty() || !FsHelpers::hasEpubExtension(bookPath) || !Storage.exists(bookPath.c_str())) return false;
+  if (WIFI_STORE.getCredentialCount() == 0) return false;
+  const uint16_t battery = powerManager.getBatteryPercentage();
+  if (battery < SLEEP_SYNC_MIN_BATTERY_PERCENT && !gpio.isUsbConnected()) {
+    LOG_INF("BOOT", "Battery at %u%%: no BookOrbit sync on this wake", static_cast<unsigned>(battery));
+    return false;
+  }
+  const long sinceLast = DeviceStatus::secondsSinceLastSyncAttempt();
+  if (sinceLast >= 0 && sinceLast < WAKE_SYNC_COOLDOWN_SECONDS) {
+    LOG_INF("BOOT", "Last sync %lds ago: no BookOrbit sync on this wake", sinceLast);
+    return false;
+  }
+  return true;
+}
+
 // The sleep sync's restarts, into it and out of it as a wake, happen inside a sleep and
 // behind its screen: restartWithSilentToken() refuses during a sleep and draws a popup.
 // The caller sets the token. requireFlush: give up, clearing the token, when the SD card
@@ -2379,6 +2404,10 @@ void setup() {
                                      ? HalDisplay::HALF_REFRESH
                                      : HalDisplay::FAST_REFRESH;
     activityManager.goHome(HomeMenuItem::NONE, homeRefreshMode);
+  } else if (isSleepWake && shouldSyncBookOrbitOnWake() &&
+             silentRestartToNetwork(NetworkBootTarget::BOOKORBIT_SYNC, BOOKORBIT_SYNC_PAYLOAD_WAKE)) {
+    // Sync on Wake: the sync boot opens the book once it is done (only reached in the
+    // simulator, whose restart is intercepted).
   } else {
     // Clear app state to avoid getting into a boot loop if the epub doesn't load
     const auto path = APP_STATE.openEpubPath;

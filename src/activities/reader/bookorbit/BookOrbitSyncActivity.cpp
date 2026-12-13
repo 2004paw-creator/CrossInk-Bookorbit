@@ -94,7 +94,7 @@ void BookOrbitSyncActivity::ensureEpubLoaded() {
 }
 
 bool BookOrbitSyncActivity::smartSyncEnabled() const {
-  return BOOKORBIT_STORE.getSyncBehavior() == BookOrbitSyncBehavior::SMART;
+  return wakeSync || BOOKORBIT_STORE.getSyncBehavior() == BookOrbitSyncBehavior::SMART;
 }
 
 void BookOrbitSyncActivity::markAutoReturn() { autoReturnAt = millis() + AUTO_RETURN_DELAY_MS; }
@@ -124,6 +124,8 @@ void BookOrbitSyncActivity::fail(const char* message) {
     state = SYNC_FAILED;
     statusMessage = message;
   }
+  // Nobody asked for this sync: show the failure briefly, then open the book.
+  if (wakeSync) markAutoReturn();
   requestUpdate(true);
 }
 
@@ -188,7 +190,7 @@ void BookOrbitSyncActivity::returnToReader() {
   // puts the device back to sleep once the attempt unwinds. It never offers an update: the
   // next manual sync does.
   if (sleepSync) return;
-  if (offerBookUpdate()) return;
+  if (!wakeSync && offerBookUpdate()) return;
 #ifdef SIMULATOR
   endSimulatorScenarioIfRequested(static_cast<int>(state));
 #endif
@@ -517,7 +519,7 @@ bool BookOrbitSyncActivity::exchangeReadingData() {
   showExchangeSummaries();
   if (stopIfWoken()) return false;
   // While the session is open: the offer at the end of the sync needs the book to download.
-  if (!sleepSync && documentIncompatible()) resolveUpdateBook();
+  if (!sleepSync && !wakeSync && documentIncompatible()) resolveUpdateBook();
 
   recordSweep(statsAccepted);
   return !stopIfWoken();
@@ -777,6 +779,17 @@ void BookOrbitSyncActivity::onEnter() {
   sdFontSystem.releaseLoadedFont(renderer);
   wifiActivated = true;
 
+  if (wakeSync) {
+    {
+      RenderLock lock(*this);
+      state = SYNCING;
+      statusMessage = tr(STR_CONNECTING_SAVED_WIFI);
+    }
+    wakeConnectPending = true;
+    requestUpdate();
+    return;
+  }
+
   if (WiFi.status() == WL_CONNECTED) {
     LOG_DBG("BookOrbit", "Already connected to WiFi");
     onWifiSelectionComplete(true);
@@ -916,9 +929,29 @@ void BookOrbitSyncActivity::renderResult(const Rect& screen, const ThemeMetrics&
   drawHints(tr(STR_SELECT), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
 }
 
+void BookOrbitSyncActivity::runWakeConnect() {
+  LOG_INF("BookOrbit", "Wake sync starting (free=%u maxAlloc=%u)", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
+  // Nothing stops the attempt early: a press here would carry on into the book as input.
+  // The joins and the scan have their own timeouts.
+  if (WiFi.status() == WL_CONNECTED || SavedWifiConnect::connect([] { return false; })) {
+    onWifiSelectionComplete(true);
+    return;
+  }
+  // Out of range of every saved network: not a failure worth a screen, the book just opens.
+  LOG_INF("BookOrbit", "Wake sync skipped: no saved network answered");
+  DeviceStatus::noteSync(false);
+  returnToReader();
+}
+
 void BookOrbitSyncActivity::loop() {
   if (sleepSync) {
     runSleepSync();  // ends in deep sleep or in a wake restart
+    return;
+  }
+
+  if (wakeConnectPending) {
+    wakeConnectPending = false;
+    runWakeConnect();
     return;
   }
 

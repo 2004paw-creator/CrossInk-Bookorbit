@@ -13,6 +13,10 @@ namespace DeviceStatus {
 // without it nothing is recorded.
 void noteSync(bool reachedServer);
 
+// Seconds since the last sync attempt, successful or not; -1 when none is on record
+// or the clock is unknown.
+long secondsSinceLastSyncAttempt();
+
 // A battery reading, taken as the reader goes to sleep.
 void noteBattery(uint16_t percent, bool charging);
 

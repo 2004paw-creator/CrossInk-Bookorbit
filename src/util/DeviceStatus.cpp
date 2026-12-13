@@ -123,6 +123,15 @@ void noteSync(const bool reachedServer) {
   save();
 }
 
+long secondsSinceLastSyncAttempt() {
+  const uint32_t now = nowEpoch();
+  if (now == 0) return -1;
+  const Record& r = load();
+  const uint32_t last = r.lastSyncOk > r.lastSyncFail ? r.lastSyncOk : r.lastSyncFail;
+  if (last == 0 || last > now) return -1;
+  return static_cast<long>(now - last);
+}
+
 void noteBattery(const uint16_t percent, const bool charging) {
   const uint32_t now = nowEpoch();
   if (now == 0) return;

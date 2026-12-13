@@ -39,7 +39,7 @@ class BookOrbitSyncActivity final : public Activity, private BookOrbitSyncReport
                                  KOReaderPosition localKoPos, std::string localChapterName,
                                  std::optional<uint16_t> currentParagraphIndex = std::nullopt, bool networkBoot = false,
                                  uint8_t readerOrientation = CrossPointSettings::ORIENTATION_COUNT,
-                                 bool sleepSync = false)
+                                 bool sleepSync = false, bool wakeSync = false)
       : Activity("BookOrbitSync", renderer, mappedInput),
         epubPath(epubPath),
         currentSpineIndex(currentSpineIndex),
@@ -50,6 +50,7 @@ class BookOrbitSyncActivity final : public Activity, private BookOrbitSyncReport
         networkBoot(networkBoot),
         readerOrientation(readerOrientation),
         sleepSync(sleepSync),
+        wakeSync(wakeSync),
         remoteProgress{},
         remotePosition{},
         localProgress(std::move(localKoPos)) {}
@@ -105,6 +106,14 @@ class BookOrbitSyncActivity final : public Activity, private BookOrbitSyncReport
   // decide. Power is the only input: the press that would wake the device cancels it.
   bool sleepSync = false;
   void runSleepSync();
+
+  // Sync on Wake (BOOKORBIT_SYNC_PAYLOAD_WAKE): a power-button wake resuming the book. It
+  // joins a saved network with no picker (in the first loop(), off setup()'s stack), lets
+  // smart sync decide, skips the update offer and leaves every outcome for the book on its
+  // own. Only a conflict smart sync cannot settle asks, as the reader is there to answer.
+  bool wakeSync = false;
+  bool wakeConnectPending = false;
+  void runWakeConnect();
   // True once the sync has been abandoned for a wake press; the device is rebooting.
   bool stopIfWoken();
 
