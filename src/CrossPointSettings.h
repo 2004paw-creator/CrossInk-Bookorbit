@@ -540,10 +540,10 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t sleepSyncRetryUntilHour = 20;
   // Attempts after one failed sleep sync before giving up until the next sleep.
   uint8_t sleepSyncRetryMaxAttempts = 6;
-  // Sync the open book from deep sleep every night at morningSyncHour (local), and an hour
-  // later if that did not reach the server (S3 boards only; see util/MorningSync.h), so it
-  // opens where another device left it. Off by default.
-  uint8_t morningSync = 0;
+  // Sync the open book from deep sleep every night at morningSyncHour (local), and again
+  // each hour after it until one gets through (S3 boards only; see util/MorningSync.h), so
+  // it opens where another device left it. On by default.
+  uint8_t morningSync = 1;
   uint8_t morningSyncHour = 4;
   // Let Check for Updates offer this fork's release candidates (GitHub pre-releases) as well
   // as its final releases. Off by default: candidates are test builds.

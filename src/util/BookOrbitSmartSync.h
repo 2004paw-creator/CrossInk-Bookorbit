@@ -149,4 +149,14 @@ constexpr Decision decide(const Position& local, const Position& remote, const i
   return Decision::AskConflict;
 }
 
+// For a sync nobody watches and whose result is read straight away (the Morning Sync):
+// never leaves a choice for later, the further position wins. It is how reading on two
+// devices goes: whichever got further is where the book continues. The one thing it gets
+// wrong is going back on purpose, which then needs a manual sync to send.
+constexpr Decision decideUnattended(const Position& local, const Position& remote) {
+  if (isAhead(remote, local)) return Decision::ApplyRemote;
+  if (isAhead(local, remote)) return Decision::UploadLocal;
+  return Decision::AlreadySynced;
+}
+
 }  // namespace BookOrbitSmartSync

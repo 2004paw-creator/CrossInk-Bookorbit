@@ -21,8 +21,8 @@ The full description of what I added on top of [CrossInk-Bookorbit](https://gith
 
 ## Morning Sync (ESP32-S3 boards)
 
-- **Wake up to the right page.** Sync on Sleep sends this reader's progress, but nothing fetches what you read later on another device until you wake the reader. With **Settings → System → Morning Sync** on, the reader wakes on a timer every night, syncs the open book behind the sleep screen and goes back to sleep. In the morning the book opens where the other device left it.
-- **When.** **Morning Sync At (hour)** sets the hour, 4 by default. If that sync can't reach the server, it tries once more an hour later. A sync that gets through ends the night.
+- **Wake up to the right page.** Sync on Sleep sends this reader's progress, but nothing fetches what you read later on another device until you wake the reader. With **Settings → System → Morning Sync** on (the default), the reader wakes on a timer every night, syncs the open book behind the sleep screen and goes back to sleep. In the morning the book opens where the other device left it.
+- **When.** **Morning Sync At (hour)** sets the hour, 4 by default. If that sync can't reach the server, it tries again every hour, four tries in all (4, 5, 6 and 7 by default). A sync that gets through ends the night. It never leaves a choice for later: if both readers moved, whichever got further wins (only going back on purpose needs a manual sync). It skips the night only below 5% battery when not charging.
 - **It is skipped** when no book is open, no Wi-Fi network is saved, the battery is below 15% with no charger, or the reader doesn't know the time yet (it learns it at every sync).
 - **The cost.** One sync a night, about 0.05% of a charge. It is off by default.
 - **Next to the retries.** A pending sleep sync retry and the morning sync share the reader's wake-up timer; whichever is due first wakes it. A morning sync that gets through also ends the retries, as it sent what they were waiting to send.

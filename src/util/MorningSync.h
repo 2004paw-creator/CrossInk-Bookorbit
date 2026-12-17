@@ -10,8 +10,8 @@
 // syncs behind the sleep screen exactly as a sleep sync does, and goes back to sleep: in
 // the morning the book opens where the other device left it.
 //
-// Two slots a night: the set hour, and an hour later in case the first did not reach the
-// server (the router restarting, say). A sync that gets through ends the night's slots.
+// Four slots a night: the set hour and the three hours after it, in case a sync does not
+// reach the server (the router restarting, say). A sync that gets through ends the night.
 // The timer is armed at every deep sleep, next to a pending sleep sync retry (see
 // SleepSyncRetry.h), whichever comes first.
 //
@@ -24,8 +24,11 @@
 namespace MorningSync {
 
 constexpr uint32_t MAGIC = 0x4D524E47;  // "MRNG"
-// The set hour, then one hour later.
-constexpr uint32_t SLOTS_PER_NIGHT = 2;
+// The set hour, then each of the three hours after it.
+constexpr uint32_t SLOTS_PER_NIGHT = 4;
+// Below this charge (and off the charger) the night is skipped: the reader is close to
+// shutting itself off, and a sync could leave it with nothing for the morning.
+constexpr uint16_t MIN_BATTERY_PERCENT = 5;
 constexpr int64_t SECONDS_PER_DAY = 86400;
 constexpr int64_t SECONDS_PER_HOUR = 3600;
 // A slot this close is left for the next one: the device is only now going to sleep.
@@ -91,8 +94,8 @@ inline void configure(State& s, const Config& c) {
 
 inline int64_t offsetSeconds(const State& s) { return (static_cast<int64_t>(utcOffsetQ(s)) - 48) * 15 * 60; }
 
-// The night a slot belongs to: the local day its first slot falls on. The second slot of a
-// night set at 23 falls on the next day and still counts for the night before.
+// The night a slot belongs to: the local day its first slot falls on. The later slots of a
+// night set at 23 fall on the next day and still count for the night before.
 inline uint32_t nightOf(const State& s, const uint32_t slotEpoch) {
   const int64_t local = static_cast<int64_t>(slotEpoch) + offsetSeconds(s) - hour(s) * SECONDS_PER_HOUR;
   if (local < 0) return 0;

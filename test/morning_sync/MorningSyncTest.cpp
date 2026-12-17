@@ -88,13 +88,28 @@ TEST(MorningSyncTest, FailedFourOClockTriesAgainAtFive) {
   EXPECT_EQ(MorningSync::nextSlot(s, local(14, 4, 0, 20)), local(14, 5));
 }
 
-TEST(MorningSyncTest, TwoFailuresWaitForTheNextNight) {
+TEST(MorningSyncTest, FourFailuresWaitForTheNextNight) {
   State s = configured();
   sleepAndWake(s, local(13, 22));
   MorningSync::recordOutcome(s, false);
   EXPECT_EQ(sleepAndWake(s, local(14, 4, 0, 20)), local(14, 5));
   MorningSync::recordOutcome(s, false);
-  EXPECT_EQ(MorningSync::nextSlot(s, local(14, 5, 0, 20)), local(15, 4));
+  EXPECT_EQ(sleepAndWake(s, local(14, 5, 0, 20)), local(14, 6));
+  MorningSync::recordOutcome(s, false);
+  EXPECT_EQ(sleepAndWake(s, local(14, 6, 0, 20)), local(14, 7));
+  MorningSync::recordOutcome(s, false);
+  EXPECT_EQ(MorningSync::nextSlot(s, local(14, 7, 0, 20)), local(15, 4));
+}
+
+TEST(MorningSyncTest, SuccessAtSixEndsTheNight) {
+  State s = configured();
+  sleepAndWake(s, local(13, 22));
+  MorningSync::recordOutcome(s, false);
+  sleepAndWake(s, local(14, 4, 0, 20));
+  MorningSync::recordOutcome(s, false);
+  EXPECT_EQ(sleepAndWake(s, local(14, 5, 0, 20)), local(14, 6));
+  MorningSync::recordOutcome(s, true);
+  EXPECT_EQ(MorningSync::nextSlot(s, local(14, 6, 0, 20)), local(15, 4));
 }
 
 TEST(MorningSyncTest, SuccessSkipsTheFiveOClockSlot) {
@@ -151,7 +166,7 @@ TEST(MorningSyncTest, ReconfiguringKeepsTheNightsProgress) {
 }
 
 TEST(MorningSyncTest, LateHourSecondSlotBelongsToTheSameNight) {
-  // Set at 23: the night's slots are 23:00 and 00:00. A success at 23:00 skips midnight.
+  // Set at 23: the night's slots are 23:00 to 02:00. A success at 23:00 skips the rest.
   State s = configured(true, 23);
   EXPECT_EQ(sleepAndWake(s, local(13, 22)), local(13, 23));
   MorningSync::recordOutcome(s, true);

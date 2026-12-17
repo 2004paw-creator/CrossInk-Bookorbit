@@ -1585,7 +1585,7 @@ static void configureMorningSync() {
     const std::string& bookPath = APP_STATE.openEpubPath;
     config.enabled = !bookPath.empty() && FsHelpers::hasEpubExtension(bookPath) && Storage.exists(bookPath.c_str());
   }
-  if (config.enabled && powerManager.getBatteryPercentage() < SleepSyncRetry::MIN_BATTERY_PERCENT &&
+  if (config.enabled && powerManager.getBatteryPercentage() < MorningSync::MIN_BATTERY_PERCENT &&
       !gpio.isUsbConnected()) {
     config.enabled = false;
   }
@@ -1683,6 +1683,8 @@ static bool startBookOrbitSleepSync(uint32_t payload) {
 }
 
 bool sleepSyncWakeRequested() { return sleepSyncWakeWatcher.wakeRequested(); }
+
+bool sleepSyncIsMorningSync() { return (sleepSyncPayload & BOOKORBIT_SLEEP_SYNC_PAYLOAD_MORNING) != 0; }
 
 void noteSleepSyncOutcome(const bool synced, const bool advanced) {
   if ((sleepSyncPayload & BOOKORBIT_SLEEP_SYNC_PAYLOAD_MORNING) != 0) {

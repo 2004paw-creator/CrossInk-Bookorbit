@@ -120,6 +120,9 @@ bool silentRestartToManageFonts();
 // The sleep sync (NetworkBootTarget::BOOKORBIT_SLEEP_SYNC) runs while the device looks
 // asleep, so Power is its only input: the press that would wake the device.
 bool sleepSyncWakeRequested();
+// Whether the running sleep sync is a Morning Sync (see util/MorningSync.h), which settles
+// every outcome itself: nobody will be there to answer the choice screen before reading.
+bool sleepSyncIsMorningSync();
 // Abandons the sleep sync for that press and boots the way a power-button wake would.
 void wakeFromSleepSync();
 // Records whether the sleep sync reached the server, and whether the book had moved since

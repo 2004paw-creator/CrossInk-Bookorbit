@@ -567,8 +567,9 @@ void forEachBaseSetting(SettingVisitor visitor, void* context) {
                          "sleepSyncRetryUntilHour", StrId::STR_CAT_SYSTEM));
   add(SettingInfo::Value(StrId::STR_SLEEP_SYNC_RETRY_ATTEMPTS, &CrossPointSettings::sleepSyncRetryMaxAttempts,
                          {1, 24, 1}, "sleepSyncRetryMaxAttempts", StrId::STR_CAT_SYSTEM));
-  // A nightly sync from deep sleep (see util/MorningSync.h).
-  add(SettingInfo::Toggle(StrId::STR_MORNING_SYNC, &CrossPointSettings::morningSync, "morningSync",
+  // A nightly sync from deep sleep (see util/MorningSync.h). Saved under a new key since it
+  // became on by default, so a reader that never turned it on gets it.
+  add(SettingInfo::Toggle(StrId::STR_MORNING_SYNC, &CrossPointSettings::morningSync, "morningSyncOn",
                           StrId::STR_CAT_SYSTEM));
   add(SettingInfo::Value(StrId::STR_MORNING_SYNC_HOUR, &CrossPointSettings::morningSyncHour, {0, 23, 1},
                          "morningSyncHour", StrId::STR_CAT_SYSTEM));

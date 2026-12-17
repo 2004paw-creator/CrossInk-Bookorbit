@@ -229,3 +229,14 @@ TEST(BookOrbitSmartSyncMarker, APositionItCannotHoldIsRecordedAsADateAlone) {
   EXPECT_EQ(unknownCount.pageCount, 1);
   EXPECT_EQ(makeMarker(kLastSync, {3, 4, 90000}).pageCount, UINT16_MAX);
 }
+
+TEST(BookOrbitSmartSync, UnattendedSyncLetsTheFurtherPositionWin) {
+  using BookOrbitSmartSync::decideUnattended;
+  // Read further on another reader than here, even with both sides moved: take it.
+  EXPECT_EQ(decideUnattended({5, 12, 30}, {7, 3, 28}), Decision::ApplyRemote);
+  EXPECT_EQ(decideUnattended({5, 12, 30}, {5, 20, 30}), Decision::ApplyRemote);
+  // Further here: send it.
+  EXPECT_EQ(decideUnattended({7, 3, 28}, {5, 12, 30}), Decision::UploadLocal);
+  // Within a page of each other: nothing to do.
+  EXPECT_EQ(decideUnattended({5, 12, 30}, {5, 13, 30}), Decision::AlreadySynced);
+}

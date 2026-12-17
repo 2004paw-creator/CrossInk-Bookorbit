@@ -628,7 +628,15 @@ bool BookOrbitSyncActivity::decideAutomatically(const BookOrbitSmartSync::Positi
           local.spineIndex, local.pageNumber, remote.spineIndex, remote.pageNumber, remote.pageCount,
           (long long)remoteProgress.timestamp, (long long)lastSync.timestamp, (unsigned)lastSync.spineIndex,
           (unsigned)lastSync.pageNumber, (unsigned)lastSync.pageCount);
-  switch (BookOrbitSmartSync::decide(local, remote, remoteProgress.timestamp, lastSync)) {
+  BookOrbitSmartSync::Decision decision = BookOrbitSmartSync::decide(local, remote, remoteProgress.timestamp, lastSync);
+  if (sleepSync && sleepSyncIsMorningSync() &&
+      (decision == BookOrbitSmartSync::Decision::AskNoHistory ||
+       decision == BookOrbitSmartSync::Decision::AskConflict)) {
+    decision = BookOrbitSmartSync::decideUnattended(local, remote);
+    LOG_INF("BookOrbit", "Morning sync: both sides moved or no history, the further position wins (%d)",
+            static_cast<int>(decision));
+  }
+  switch (decision) {
     case BookOrbitSmartSync::Decision::AlreadySynced:
       // Both sides agree; refresh the marker so the next visit still knows
       // whether the server moved in the meantime.
